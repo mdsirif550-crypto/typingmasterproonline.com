@@ -21,10 +21,11 @@
         .online-dot.offline { background: #94a3b8; }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
         
-        .chat-container { display: flex; height: 500px; gap: 12px; }
-        .chat-sidebar { width: 280px; flex-shrink: 0; border-right: 1px solid #e2e8f0; overflow-y: auto; padding-right: 8px; }
-        .chat-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-        .chat-messages { flex: 1; overflow-y: auto; padding: 12px; background: #f8fafc; border-radius: 12px; min-height: 300px; max-height: 400px; }
+        #view-chat { display: flex; height: 100%; min-height: 0; overflow: hidden; flex-direction: column; }
+        .chat-container { display: flex; min-height: 0; flex: 1; height: auto; gap: 12px; }
+        .chat-sidebar { width: 280px; min-height: 0; flex-shrink: 0; border-right: 1px solid #e2e8f0; overflow-y: auto; padding-right: 8px; }
+        .chat-main { min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+        .chat-messages { min-height: 0; max-height: none; flex: 1; overflow-y: auto; padding: 12px; background: #f8fafc; border-radius: 12px; }
         .chat-input-area { display: flex; gap: 8px; padding: 8px 0; }
         
         .chat-item { padding: 10px 12px; border-radius: 12px; cursor: pointer; transition: 0.15s; display: flex; align-items: center; gap: 10px; border: 1px solid transparent; }
@@ -47,6 +48,11 @@
         .msg-bubble.sent { background: #2563eb; color: white; margin-left: auto; border-bottom-right-radius: 4px; }
         .msg-bubble.received { background: white; color: #1e293b; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; }
         .msg-bubble .time { font-size: 9px; opacity: 0.7; display: block; margin-top: 2px; }
+        .msg-status { display: inline-flex; align-items: center; justify-content: center; margin-left: 6px; color: #dbeafe; font-size: 12px; font-weight: 900; letter-spacing: -2px; vertical-align: middle; }
+        .msg-status.delivered { color: #fff; }
+        .msg-status.seen { width: 14px; height: 14px; border: 1px solid rgba(255,255,255,0.8); border-radius: 50%; background: #16a34a; color: #fff; font-size: 9px; letter-spacing: 0; }
+        .msg-status-label { margin-left: 3px; font-size: 9px; font-weight: 700; letter-spacing: normal; }
+        .msg-status.seen + .msg-status-label { color: #bbf7d0; }
         .msg-bubble .sender { font-size: 10px; font-weight: 700; display: block; margin-bottom: 2px; }
         .msg-date { text-align: center; font-size: 10px; color: #94a3b8; padding: 8px 0; }
         
@@ -74,9 +80,9 @@
         .delete-btn:hover { background: #fef2f2; color: #ef4444; }
         
         @media (max-width: 768px) {
-            .chat-container { flex-direction: column; height: auto; }
+            .chat-container { flex-direction: column; }
             .chat-sidebar { width: 100%; border-right: none; border-bottom: 1px solid #e2e8f0; max-height: 200px; padding-bottom: 8px; }
-            .chat-messages { min-height: 200px; max-height: 300px; }
+            .chat-messages { min-height: 0; max-height: none; }
         }
     </style>
 </head>
@@ -105,11 +111,13 @@
                 <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn active w-full text-left px-3 py-2 rounded-lg font-bold text-xs transition text-white bg-blue-600">📊 Dashboard</button>
                 <button onclick="switchTab('lessons')" id="tab-lessons" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-bold text-xs transition text-slate-300 hover:bg-slate-800">📝 Lessons</button>
                 <button onclick="switchTab('banner')" id="tab-banner" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-bold text-xs transition text-slate-300 hover:bg-slate-800">📢 Announcement</button>
+                <button onclick="switchTab('notices')" id="tab-notices" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-bold text-xs transition text-slate-300 hover:bg-slate-800">📣 Notices</button>
                 <button onclick="switchTab('users')" id="tab-users" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-bold text-xs transition text-slate-300 hover:bg-slate-800">👥 Users</button>
                 <button onclick="switchTab('verification')" id="tab-verification" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-bold text-xs transition text-slate-300 hover:bg-slate-800">✅ Verification <span id="verification-pending-count" class="ml-1 rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] text-white">0</span></button>
                 <button onclick="switchTab('chat')" id="tab-chat" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-bold text-xs transition text-slate-300 hover:bg-slate-800">💬 Chat</button>
             </nav>
             <div class="p-3 border-t border-slate-700">
+                <div id="firebase-connection-status" class="mb-2 text-[9px] text-slate-400" role="status" aria-live="polite">Connecting to Firebase...</div>
                 <div class="flex items-center justify-between text-xs mb-2">
                     <span>🟢 Online: <span id="online-count" class="font-bold text-emerald-400">0</span></span>
                 </div>
@@ -174,6 +182,21 @@
                 </div>
             </div>
 
+            <div id="view-notices" class="view-section hidden">
+                <h2 class="text-2xl font-black text-slate-800 mb-4">📣 Broadcast Notice</h2>
+                <div class="glass max-w-3xl">
+                    <p class="text-xs text-slate-500 mb-3">এখানে নোটিশ পাঠালে সাইটে থাকা সবাই সঙ্গে সঙ্গে দেখবে। পরে সাইটে এলে সর্বশেষ নোটিশও দেখাবে।</p>
+                    <label for="admin-notice-title" class="text-xs font-bold text-slate-500">Notice title</label>
+                    <input id="admin-notice-title" class="slim-input mb-3" maxlength="100" placeholder="নোটিশের শিরোনাম">
+                    <label for="admin-notice-message" class="text-xs font-bold text-slate-500">Notice message</label>
+                    <textarea id="admin-notice-message" class="slim-input mb-3 h-32" maxlength="2000" placeholder="নোটিশের বিস্তারিত লিখুন..."></textarea>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="button" onclick="publishAdminNotice()" class="btn btn-primary">Send to all users</button>
+                        <span id="admin-notice-status" class="text-xs font-bold" role="status" aria-live="polite"></span>
+                    </div>
+                </div>
+            </div>
+
             <!-- Users Tab -->
             <div id="view-users" class="view-section hidden">
                 <div class="flex flex-col gap-3 mb-4 md:flex-row md:items-center md:justify-between">
@@ -211,6 +234,7 @@
                             <span class="text-xs font-bold text-slate-500 uppercase">Chats</span>
                             <span id="chat-count" class="text-[10px] font-bold text-slate-400">0</span>
                         </div>
+                        <p id="chat-load-status" class="hidden text-[10px] text-red-500" role="status" aria-live="polite"></p>
                         <div id="chat-list"></div>
                     </div>
                     
@@ -323,7 +347,10 @@
         let chatMessages = {};
         let currentChatUser = null;
         let chatListListener = null;
+        let chatListListenerCallback = null;
         let chatMsgListener = null;
+        let firebaseConnected = false;
+        const firebaseLoadErrors = new Set();
         let verificationRequests = {};
         let userSearchTerm = '';
 
@@ -354,9 +381,6 @@
             const btn = document.getElementById('tab-' + tab);
             btn.classList.add('active', 'bg-blue-600', 'text-white');
             btn.classList.remove('text-slate-300');
-            if (tab === 'chat') {
-                loadChatList();
-            }
             if (tab === 'verification') renderVerificationRequests();
         }
 
@@ -401,9 +425,61 @@
             });
         }
 
+        async function publishAdminNotice() {
+            const titleInput = document.getElementById('admin-notice-title');
+            const messageInput = document.getElementById('admin-notice-message');
+            const status = document.getElementById('admin-notice-status');
+            const title = titleInput.value.trim();
+            const message = messageInput.value.trim();
+            if (!title || !message) {
+                status.textContent = 'Enter both a title and a message.';
+                return;
+            }
+
+            status.textContent = 'Sending notice to all users...';
+            const noticeId = db.ref('admin_notices').push().key;
+            try {
+                await db.ref('admin_notices/current').set({
+                    id: noticeId,
+                    title,
+                    message,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP
+                });
+                titleInput.value = '';
+                messageInput.value = '';
+                status.textContent = 'Notice sent. Active users will see it now; others will see it when they return.';
+            } catch (error) {
+                console.error('Admin notice broadcast failed:', error);
+                status.textContent = 'Could not send notice. Check your connection and Firebase permissions.';
+            }
+        }
+
         // ============================================
         // ONLINE TRACKING
         // ============================================
+        function updateFirebaseStatus(resource, error) {
+            if (resource) {
+                if (error) {
+                    firebaseLoadErrors.add(resource);
+                    console.error(`${resource} listener failed:`, error);
+                } else {
+                    firebaseLoadErrors.delete(resource);
+                }
+            }
+            const status = document.getElementById('firebase-connection-status');
+            const failures = Array.from(firebaseLoadErrors);
+            if (failures.length > 0) {
+                status.textContent = `Could not load ${failures.join(', ')}. Check Firebase access.`;
+                status.className = 'mb-2 text-[9px] text-red-400';
+            } else if (firebaseConnected) {
+                status.textContent = 'Database connected';
+                status.className = 'mb-2 text-[9px] text-emerald-400';
+            } else {
+                status.textContent = 'Database disconnected — retrying…';
+                status.className = 'mb-2 text-[9px] text-amber-400';
+            }
+        }
+
         function trackOnline() {
             db.ref('online_users').on('value', snap => {
                 const data = snap.val() || {};
@@ -411,7 +487,10 @@
                     acc[String(key).toLowerCase()] = data[key];
                     return acc;
                 }, {});
+                updateFirebaseStatus('online status');
                 refreshOnlineStatus();
+            }, error => {
+                updateFirebaseStatus('online status', error);
             });
 
             db.ref('.info/serverTimeOffset').on('value', snap => {
@@ -421,10 +500,14 @@
             });
 
             db.ref('.info/connected').on('value', snap => {
-                if (snap.val() === true) {
+                firebaseConnected = snap.val() === true;
+                updateFirebaseStatus();
+                if (firebaseConnected) {
                     db.ref('online_users/admin').set({ uid: 'admin', name: 'Admin', online: true, lastSeen: Date.now() });
                     db.ref('online_users/admin').onDisconnect().remove();
                 }
+            }, error => {
+                updateFirebaseStatus('connection', error);
             });
         }
 
@@ -479,7 +562,8 @@
                 document.getElementById('stat-users').textContent = allUsers.length;
                 renderUsers();
                 renderChatList();
-            });
+                updateFirebaseStatus('users');
+            }, error => updateFirebaseStatus('users', error));
         }
 
         function renderUsers() {
@@ -698,7 +782,8 @@
                 document.getElementById('lesson-count').textContent = allLessons.length;
                 renderLessons();
                 console.log('📚 Lessons loaded:', allLessons.length);
-            });
+                updateFirebaseStatus('lessons');
+            }, error => updateFirebaseStatus('lessons', error));
         }
 
         function renderLessons() {
@@ -794,28 +879,40 @@
         }
 
         // ============================================
-        // CHAT SYSTEM - FIXED (no .off errors)
+        // CHAT SYSTEM
         // ============================================
         function loadChatList() {
-            // Remove old listener safely
-            if (chatListListener) {
-                try { chatListListener.off(); } catch(e) {}
-                chatListListener = null;
+            if (chatListListener && chatListListenerCallback) {
+                chatListListener.off('value', chatListListenerCallback);
             }
-            
-            chatListListener = db.ref('chat_messages').orderByChild('timestamp').on('value', snap => {
+
+            chatListListener = db.ref('chat_messages').orderByChild('timestamp');
+            chatListListenerCallback = snap => {
                 const data = snap.val() || {};
                 chatMessages = data;
-                // Mark incoming user messages as delivered when they reach the admin inbox.
+                const deliveryUpdates = {};
                 Object.entries(data).forEach(([key, msg]) => {
                     if (msg && msg.to === 'admin' && !msg.deliveredAt) {
-                        db.ref('chat_messages/' + key).update({ deliveredAt: Date.now() });
+                        deliveryUpdates[`chat_messages/${key}/deliveredAt`] = Date.now();
                     }
                 });
+                if (Object.keys(deliveryUpdates).length > 0) {
+                    db.ref().update(deliveryUpdates).catch(error => {
+                        console.error('Could not mark incoming messages as delivered:', error);
+                    });
+                }
+                document.getElementById('chat-load-status').classList.add('hidden');
+                updateFirebaseStatus('messages');
                 renderChatList();
                 if (currentChatUser) {
                     renderMessages(currentChatUser);
                 }
+            };
+            chatListListener.on('value', chatListListenerCallback, error => {
+                updateFirebaseStatus('messages', error);
+                const status = document.getElementById('chat-load-status');
+                status.textContent = 'Could not load messages. Check your connection and Firebase permissions.';
+                status.classList.remove('hidden');
             });
         }
 
@@ -919,13 +1016,22 @@
             renderChatList();
             renderMessages(userId);
             
-            // Mark messages as read
+            const readUpdates = {};
             Object.keys(chatMessages).forEach(key => {
                 const msg = chatMessages[key];
                 if (msg.from === userId && msg.to === 'admin' && (!msg.read || !msg.readAt)) {
-                    db.ref('chat_messages/' + key).update({ read: true, readAt: Date.now() });
+                    readUpdates[`chat_messages/${key}/read`] = true;
+                    readUpdates[`chat_messages/${key}/readAt`] = Date.now();
                 }
             });
+            if (Object.keys(readUpdates).length > 0) {
+                db.ref().update(readUpdates).catch(error => {
+                    console.error('Could not mark incoming messages as read:', error);
+                    document.getElementById('chat-load-status').textContent =
+                        'Messages opened, but read receipts could not be updated.';
+                    document.getElementById('chat-load-status').classList.remove('hidden');
+                });
+            }
 
             // Update header
             const user = allUsers.find(u => u.id === userId);
@@ -986,6 +1092,20 @@
                 const time = document.createElement('span');
                 time.className = 'time';
                 time.textContent = new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                if (isAdmin) {
+                    const status = document.createElement('span');
+                    const isSeen = Boolean(m.readAt || m.read);
+                    const isDelivered = Boolean(m.deliveredAt || isSeen);
+                    status.className = `msg-status${isSeen ? ' seen' : isDelivered ? ' delivered' : ''}`;
+                    status.textContent = '✓';
+                    status.title = isSeen ? 'Seen' : isDelivered ? 'Delivered' : 'Sent';
+                    status.setAttribute('aria-label', status.title);
+                    time.appendChild(status);
+                    const statusLabel = document.createElement('span');
+                    statusLabel.className = 'msg-status-label';
+                    statusLabel.textContent = status.title;
+                    time.appendChild(statusLabel);
+                }
                 bubble.append(text, time);
                 container.appendChild(bubble);
             });
@@ -993,22 +1113,25 @@
             container.scrollTop = container.scrollHeight;
         }
 
-        function sendMessage() {
+        async function sendMessage() {
             const input = document.getElementById('chat-input');
             const text = input.value.trim();
             if (!text || !currentChatUser) return;
 
-            db.ref('chat_messages').push({
-                from: 'admin',
-                to: currentChatUser,
-                message: text,
-                timestamp: Date.now(),
-                read: false,
-                type: 'chat'
-            }).then(() => {
+            try {
+                await db.ref('chat_messages').push({
+                    from: 'admin',
+                    to: currentChatUser,
+                    message: text,
+                    timestamp: Date.now(),
+                    read: false,
+                    type: 'chat'
+                });
                 input.value = '';
-                renderMessages(currentChatUser);
-            });
+            } catch (error) {
+                console.error('Admin chat message send failed:', error);
+                alert('Message not sent. Check your connection or database permissions.');
+            }
         }
 
         function deleteChat() {
