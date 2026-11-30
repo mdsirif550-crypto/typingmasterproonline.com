@@ -321,7 +321,7 @@
         .direct-message-time { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 4px; font-size: 8px; opacity: 0.72; text-align: right; }
         .direct-message-status { color: #cbd5e1; font-size: 12px; font-weight: 900; line-height: 1; letter-spacing: -3px; }
         .direct-message-status.delivered { color: #e2e8f0; }
-        .direct-message-status.read { display: inline-flex; width: 12px; height: 12px; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.7); border-radius: 50%; background: #0f172a; color: transparent; font-size: 0; letter-spacing: 0; opacity: 1; }
+        .direct-message-status.read { display: inline-flex; width: 14px; height: 14px; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.8); border-radius: 50%; background: #16a34a; color: #fff; font-size: 9px; letter-spacing: 0; opacity: 1; }
         .typing-signal { width: auto; height: auto; border-radius: 999px; padding: 2px 6px; color: #fff; font-size: 8px; font-weight: 900; line-height: 1.3; white-space: nowrap; }
         .typing-signal.hidden { display: none; }
         @media (prefers-reduced-motion: reduce) { .sprint-runner { animation: none; left: calc(100% - 20px); } }
@@ -331,6 +331,18 @@
         
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 16px; }
         .modal-overlay.active { display: flex; }
+        .admin-notice-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .admin-notification-root { position: relative; }
+        .admin-notification-indicator { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); animation: admin-notification-pulse 1.5s infinite; }
+        .admin-notification-indicator.hidden { display: none; }
+        @keyframes admin-notification-pulse { 70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        .admin-notifications-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10060; display: none; width: min(360px, calc(100vw - 24px)); max-height: min(65vh, 440px); overflow-y: auto; padding: 14px; border: 1px solid #cbd5e1; border-radius: 14px; background: #fff; color: #0f172a; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.24); }
+        .admin-notifications-panel.is-open { display: block; }
+        html[data-theme="dark"] .admin-notifications-panel { border-color: #334155; background: #111827; color: #f1f5f9; }
+        html[data-theme="dark"] #admin-notification-date,
+        html[data-theme="dark"] #admin-notification-message { color: #cbd5e1; }
+        html[data-theme="dark"] .admin-notification-root > button { border-color: #475569; background: #1e293b; color: #f1f5f9; }
+        html[data-theme="dark"] #admin-notification-panel button:hover { background: #334155; }
         html.messages-only #practice-fullscreen-shell > :not(#messages-modal):not(#auth-modal),
         html.messages-only #page-loader { display: none !important; }
         html.embedded-messages #messages-modal .direct-messages-modal > .flex.items-center.justify-between > .flex.items-center.gap-2 > button[aria-label="Close messages"] { display: none; }
@@ -488,7 +500,7 @@
         .chat-bubble.admin { background: #2563eb; color: white; margin-left: auto; }
         .chat-bubble.user { background: #f1f5f9; color: #1e293b; }
         .chat-bubble .time { font-size: 9px; opacity: 0.7; display: block; margin-top: 4px; }
-        .help-message-status{display:inline-flex;align-items:center;justify-content:center;margin-left:6px;font-size:12px;font-weight:900;letter-spacing:-2px;vertical-align:middle;color:#64748b}.help-message-status.delivered{color:#e2e8f0}.help-message-status.seen{width:17px;height:17px;border-radius:50%;background:#38bdf8;color:#fff;letter-spacing:-2px;font-size:9px;box-shadow:0 0 0 1px #fff5}
+        .help-message-status{display:inline-flex;align-items:center;justify-content:center;margin-left:6px;font-size:12px;font-weight:900;letter-spacing:-2px;vertical-align:middle;color:#64748b}.help-message-status.delivered{color:#e2e8f0}.help-message-status.seen{width:14px;height:14px;border:1px solid rgba(255,255,255,.8);border-radius:50%;background:#16a34a;color:#fff;letter-spacing:0;font-size:9px}.help-message-status-label{margin-left:3px;font-size:9px;font-weight:700;letter-spacing:normal;color:#e2e8f0}.help-message-status.seen+.help-message-status-label{color:#bbf7d0}
         .chat-bubble .sender { font-size: 10px; font-weight: 700; display: block; margin-bottom: 2px; }
         
         #help-chat { min-height: 120px; max-height: 200px; overflow-y: auto; }
@@ -914,7 +926,7 @@
                 <a href="typing_sky_game.html" class="bg-sky-600 text-white px-3 py-1 rounded-lg font-bold text-[9px] uppercase hover:bg-sky-700 whitespace-nowrap" aria-label="Open Typing Sky Game">✈️ Sky Game</a>
                 <h1 class="text-sm font-black italic uppercase text-slate-800">typing<span class="text-blue-600">Leaderboard🏆</span></h1>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex flex-wrap items-center justify-end gap-1.5">
                 <span class="live-typing-pill" title="Visitors currently connected to the site"><span class="live-typing-dot"></span>Visitors Online: <span id="live-viewer-count">0</span></span>
                 <span class="live-typing-pill" title="All visitors, including guests, who are typing right now"><span class="live-typing-dot"></span>Typing now: <span id="live-typing-count">0</span></span>
                 <span class="live-logo" aria-label="Live typing count"><span class="live-logo-dot"></span>LIVE</span>
@@ -933,6 +945,21 @@
                     <button onclick="logout()" class="text-red-500 font-bold text-[8px] uppercase">Exit</button>
                 </div>
                 <button id="nav-login" onclick="openAuth()" class="bg-blue-600 text-white px-4 py-1 rounded-lg font-bold text-[9px] uppercase">Login</button>
+                <div id="admin-notifications" class="admin-notification-root">
+                    <button id="admin-notification-button" type="button" onclick="toggleAdminNotifications()" aria-expanded="false" aria-controls="admin-notification-panel" aria-label="নোটিশ দেখুন" class="relative rounded-lg border border-slate-300 bg-white px-2 py-1 text-[9px] font-bold text-slate-700 hover:bg-slate-50">
+                        <span aria-hidden="true">🔔</span> নোটিশ
+                        <span id="admin-notification-indicator" class="admin-notification-indicator hidden" aria-hidden="true"></span>
+                    </button>
+                    <section id="admin-notification-panel" class="admin-notifications-panel" aria-label="নোটিফিকেশন" aria-hidden="true">
+                        <div class="mb-2 flex items-center justify-between gap-2">
+                            <h2 class="m-0 text-sm font-black">📣 এডমিন নোটিশ</h2>
+                            <button type="button" onclick="closeAdminNotifications()" aria-label="নোটিফিকেশন বন্ধ করুন" class="rounded px-2 text-lg font-bold text-slate-500 hover:bg-slate-100">×</button>
+                        </div>
+                        <p id="admin-notification-date" class="mb-2 text-[10px] text-slate-500"></p>
+                        <h3 id="admin-notification-heading" class="mb-1 text-sm font-bold">এখন কোনো নোটিশ নেই</h3>
+                        <p id="admin-notification-message" class="admin-notice-message text-xs leading-relaxed text-slate-600">নতুন নোটিশ এলে এখানে দেখা যাবে।</p>
+                    </section>
+                </div>
             </div>
         </div>
     </nav>
@@ -1474,6 +1501,7 @@
         const EMPTY_ANNOUNCEMENT_VIDEOS = Array.from({ length: 5 }, () => null);
 
         let loggedInUser = null;
+        let activeAdminNoticeId = '';
         let shouldOpenMessagesAfterLogin = false;
         let allUsers = [];
         let usersLoadState = 'loading';
@@ -2282,6 +2310,84 @@
                 renderAnnouncementVideos(normalizeAnnouncementVideos(bannerConfig && bannerConfig.videos));
             }, error => {
                 console.error('Announcement banner listener failed:', error);
+            });
+        }
+
+        function setAdminNoticeUnread(isUnread) {
+            const indicator = document.getElementById('admin-notification-indicator');
+            indicator.classList.toggle('hidden', !isUnread);
+            document.getElementById('admin-notification-button').setAttribute(
+                'aria-label',
+                isUnread ? 'নতুন নোটিশ আছে' : 'নোটিশ দেখুন'
+            );
+        }
+
+        function markAdminNoticeAsSeen() {
+            if (activeAdminNoticeId) {
+                localStorage.setItem('lastSeenAdminNoticeId', activeAdminNoticeId);
+            }
+            setAdminNoticeUnread(false);
+        }
+
+        function toggleAdminNotifications() {
+            const panel = document.getElementById('admin-notification-panel');
+            const isOpen = !panel.classList.contains('is-open');
+            panel.classList.toggle('is-open', isOpen);
+            panel.setAttribute('aria-hidden', String(!isOpen));
+            document.getElementById('admin-notification-button').setAttribute('aria-expanded', String(isOpen));
+            if (isOpen) markAdminNoticeAsSeen();
+        }
+
+        function closeAdminNotifications() {
+            const panel = document.getElementById('admin-notification-panel');
+            panel.classList.remove('is-open');
+            panel.setAttribute('aria-hidden', 'true');
+            document.getElementById('admin-notification-button').setAttribute('aria-expanded', 'false');
+        }
+
+        function listenAdminNotices() {
+            const notifications = document.getElementById('admin-notifications');
+            document.addEventListener('click', event => {
+                if (!notifications.contains(event.target)) closeAdminNotifications();
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') closeAdminNotifications();
+            });
+
+            db.ref('admin_notices/current').on('value', snapshot => {
+                const notice = snapshot.val();
+                if (!notice) {
+                    activeAdminNoticeId = '';
+                    document.getElementById('admin-notification-date').textContent = '';
+                    document.getElementById('admin-notification-heading').textContent = 'এখন কোনো নোটিশ নেই';
+                    document.getElementById('admin-notification-message').textContent =
+                        'নতুন নোটিশ এলে এখানে দেখা যাবে।';
+                    setAdminNoticeUnread(false);
+                    return;
+                }
+
+                const noticeId = String(notice.id || '');
+                if (!noticeId) {
+                    console.error('Received an admin notice without an ID.');
+                    return;
+                }
+
+                activeAdminNoticeId = noticeId;
+                document.getElementById('admin-notification-heading').textContent =
+                    String(notice.title || 'Admin notice');
+                document.getElementById('admin-notification-message').textContent =
+                    String(notice.message || '');
+                const createdAt = Number(notice.createdAt);
+                document.getElementById('admin-notification-date').textContent =
+                    Number.isFinite(createdAt) ? new Date(createdAt).toLocaleString() : '';
+
+                if (document.getElementById('admin-notification-panel').classList.contains('is-open')) {
+                    markAdminNoticeAsSeen();
+                } else {
+                    setAdminNoticeUnread(localStorage.getItem('lastSeenAdminNoticeId') !== noticeId);
+                }
+            }, error => {
+                console.error('Admin notice listener failed:', error);
             });
         }
 
@@ -3970,7 +4076,7 @@
 
         function openMessages() {
             if (!loggedInUser) return openAuth();
-            setMessagesFullscreen(false);
+            setMessagesFullscreen(true);
             document.getElementById('messages-modal').classList.add('active');
             document.getElementById('messages-modal-title').textContent = '💬 Messages';
             document.getElementById('message-notification-status').textContent = getMessageNotificationStatus();
@@ -4035,7 +4141,7 @@
 
             clearDirectChatFile();
             const messagesModal = document.getElementById('messages-modal');
-            if (!messagesModal.classList.contains('active')) setMessagesFullscreen(false);
+            if (!messagesModal.classList.contains('active')) setMessagesFullscreen(true);
             clearDirectReply();
             pendingDirectRecipientId = null;
             closePreview();
@@ -4165,7 +4271,7 @@
                     const isRead = Boolean(message.readAt);
                     const isDelivered = Boolean(message.deliveredAt);
                     messageStatus.className = `direct-message-status${isRead ? ' read' : isDelivered ? ' delivered' : ''}`;
-                    messageStatus.textContent = isRead ? '' : isDelivered ? '✓✓' : '✓';
+                    messageStatus.textContent = isRead ? '✓' : isDelivered ? '✓✓' : '✓';
                     messageStatus.setAttribute(
                         'aria-label',
                         isRead ? 'Seen' : isDelivered ? 'Delivered' : 'Sent'
@@ -4894,6 +5000,26 @@
                     .filter(([, m]) => (m.from === sender.id && m.to === 'admin') ||
                                       (m.from === 'admin' && m.to === sender.id))
                     .sort((a, b) => (a[1].timestamp || 0) - (b[1].timestamp || 0));
+                const receiptUpdates = {};
+                const isHelpOpen = document.getElementById('help-modal').classList.contains('active');
+                msgs.forEach(([messageId, message]) => {
+                    if (message.from !== 'admin' || message.to !== sender.id) return;
+                    if (!message.deliveredAt) {
+                        receiptUpdates[`chat_messages/${messageId}/deliveredAt`] =
+                            firebase.database.ServerValue.TIMESTAMP;
+                    }
+                    if (isHelpOpen && !message.readAt) {
+                        receiptUpdates[`chat_messages/${messageId}/readAt`] =
+                            firebase.database.ServerValue.TIMESTAMP;
+                    }
+                });
+                if (Object.keys(receiptUpdates).length > 0) {
+                    db.ref().update(receiptUpdates).catch(error => {
+                        console.error('Could not update help message receipts:', error);
+                        document.getElementById('help-status').textContent =
+                            'Message receipts could not be updated. Check your connection and permissions.';
+                    });
+                }
                 
                 const container = document.getElementById('help-chat');
                 container.replaceChildren();
@@ -4920,11 +5046,15 @@
                             const isSeen = Boolean(m.readAt || m.read);
                             const isDelivered = Boolean(m.deliveredAt || isSeen);
                             receipt.className = 'help-message-status' + (isSeen ? ' seen' : isDelivered ? ' delivered' : '');
-                            receipt.textContent = isSeen ? '✓✓' : isDelivered ? '✓✓' : '✓';
+                            receipt.textContent = '✓';
                             receipt.title = isSeen ? 'Seen by admin' : isDelivered ? 'Delivered to admin' : 'Sent';
                             receipt.setAttribute('aria-label', receipt.title);
                             receipt.dataset.messageId = messageId;
                             time.appendChild(receipt);
+                            const receiptLabel = document.createElement('span');
+                            receiptLabel.className = 'help-message-status-label';
+                            receiptLabel.textContent = isSeen ? 'Seen' : isDelivered ? 'Delivered' : 'Sent';
+                            time.appendChild(receiptLabel);
                         }
                         bubble.append(label, text, time);
                         container.appendChild(bubble);
@@ -5401,6 +5531,7 @@
             // Start banner rotation
             startBannerRotation();
             listenSecondaryBanner();
+            listenAdminNotices();
 
             const stored = localStorage.getItem('currentUser');
             if (stored) {
