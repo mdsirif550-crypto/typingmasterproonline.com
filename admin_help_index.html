@@ -39,6 +39,9 @@
         .chat-item .online-status { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
         .chat-item .online-status.online { background: #22c55e; }
         .chat-item .online-status.offline { background: #94a3b8; }
+        .chat-item .online-label { font-size: 9px; font-weight: 700; }
+        .chat-item .online-label.online { color: #16a34a; }
+        .chat-item .online-label.offline { color: #64748b; }
         
         .msg-bubble { max-width: 75%; padding: 8px 14px; border-radius: 16px; margin-bottom: 4px; word-wrap: break-word; }
         .msg-bubble.sent { background: #2563eb; color: white; margin-left: auto; border-bottom-right-radius: 4px; }
@@ -86,7 +89,6 @@
             <p class="text-xs text-slate-500 mb-4">Enter admin password</p>
             <input id="admin-pass" type="password" placeholder="Password" class="slim-input text-center mb-3" onkeypress="if(event.key==='Enter')checkAdmin()">
             <button onclick="checkAdmin()" class="btn btn-primary w-full">Login</button>
-            <p class="text-[10px] text-slate-400 mt-3">Default: admin123</p>
         </div>
     </div>
 
@@ -317,6 +319,7 @@
         let allUsers = [];
         let allLessons = [];
         let onlineUsers = {};
+        let presenceServerTimeOffset = 0;
         let chatMessages = {};
         let currentChatUser = null;
         let chatListListener = null;
@@ -329,7 +332,7 @@
         // ============================================
         function checkAdmin() {
             const pass = document.getElementById('admin-pass').value;
-            if (pass === 'admin123') {
+            if (pass === '223311') {
                 document.getElementById('login-screen').classList.add('hidden');
                 document.getElementById('dashboard').classList.remove('hidden');
                 initAdmin();
@@ -408,11 +411,13 @@
                     acc[String(key).toLowerCase()] = data[key];
                     return acc;
                 }, {});
-                const count = Object.keys(data).filter(k => isPresenceOnline(data[k])).length;
-                document.getElementById('online-count').textContent = count;
-                document.getElementById('stat-online').textContent = count;
-                updateUserStatus();
-                renderChatList();
+                refreshOnlineStatus();
+            });
+
+            db.ref('.info/serverTimeOffset').on('value', snap => {
+                const offset = snap.val();
+                presenceServerTimeOffset = typeof offset === 'number' ? offset : 0;
+                refreshOnlineStatus();
             });
 
             db.ref('.info/connected').on('value', snap => {
@@ -421,6 +426,15 @@
                     db.ref('online_users/admin').onDisconnect().remove();
                 }
             });
+        }
+
+        function refreshOnlineStatus() {
+            const count = Object.values(onlineUsers).filter(isPresenceOnline).length;
+            document.getElementById('online-count').textContent = count;
+            document.getElementById('stat-online').textContent = count;
+            updateUserStatus();
+            renderChatList();
+            updateChatUserStatus();
         }
 
         function updateUserStatus() {
@@ -444,8 +458,15 @@
 
         function isPresenceOnline(presence) {
             if (!presence) return false;
-            if (presence.online === true) return true;
-            return Object.values(presence.connections || {}).some(connection => connection && connection.online === true);
+            const now = Date.now() + presenceServerTimeOffset;
+            const isFreshOnline = connection => {
+                if (!connection || connection.online !== true) return false;
+                const lastSeen = Number(connection.lastSeen);
+                const age = now - lastSeen;
+                return Number.isFinite(lastSeen) && age >= -5000 && age <= 90 * 1000;
+            };
+            return isFreshOnline(presence) ||
+                Object.values(presence.connections || {}).some(isFreshOnline);
         }
 
         // ============================================
@@ -869,7 +890,13 @@
                 const details = document.createElement('div');
                 const online = document.createElement('span');
                 online.className = `online-status ${isOnline ? 'online' : 'offline'}`;
+                online.title = isOnline ? 'Online' : 'Offline';
+                online.setAttribute('aria-label', isOnline ? 'Online' : 'Offline');
                 details.appendChild(online);
+                const onlineLabel = document.createElement('span');
+                onlineLabel.className = `online-label ${isOnline ? 'online' : 'offline'}`;
+                onlineLabel.textContent = isOnline ? 'Online' : 'Offline';
+                details.appendChild(onlineLabel);
                 if (unread > 0) {
                     const badge = document.createElement('span');
                     badge.className = 'badge';
@@ -906,11 +933,16 @@
             document.getElementById('chat-user-name').textContent = user?.name || lastMessage?.senderName || 'Guest';
             document.getElementById('chat-user-id').textContent = 'User ID: ' + (lastMessage?.senderId || userId);
             document.getElementById('chat-user-avatar').src = user?.pic || 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
-            const isOnline = isUserOnline(userId);
-            document.getElementById('chat-user-status').textContent = isOnline ? '🟢 Online' : '⚪ Offline';
-            document.getElementById('chat-user-status').style.color = isOnline ? '#22c55e' : '#94a3b8';
+            updateChatUserStatus();
 
             document.getElementById('chat-input').focus();
+        }
+
+        function updateChatUserStatus() {
+            const status = document.getElementById('chat-user-status');
+            const isOnline = currentChatUser !== null && isUserOnline(currentChatUser);
+            status.textContent = isOnline ? '🟢 Online' : '⚪ Offline';
+            status.style.color = isOnline ? '#22c55e' : '#94a3b8';
         }
 
         function renderMessages(userId) {
