@@ -486,6 +486,10 @@
         .help-button:hover { background: #16a34a; }
         .help-button:active { transform: none; box-shadow: none; }
         .help-button:focus-visible { outline: 2px solid #86efac; outline-offset: 2px; }
+        .help-unread-indicator { display: inline-flex; min-width: 15px; height: 15px; align-items: center; justify-content: center; padding: 0 4px; border: 1px solid #fff; border-radius: 999px; background: #ef4444; color: #fff; font-size: 8px; font-weight: 900; line-height: 1; }
+        .help-unread-indicator.hidden { display: none; }
+        .help-unread-indicator.is-unread { animation: help-unread-pulse 1.2s ease-in-out infinite; }
+        @keyframes help-unread-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); } 50% { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0); } }
         .help-chat-icon { width: 15px; height: 11px; display: flex; align-items: center; justify-content: center; gap: 2px; position: relative; border: 1.5px solid white; border-radius: 4px; }
         .help-chat-icon::after { content: ""; position: absolute; left: 2px; bottom: -4px; border-top: 3px solid white; border-right: 3px solid transparent; }
         .help-chat-icon span { width: 2px; height: 2px; border-radius: 50%; background: white; }
@@ -497,13 +501,21 @@
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
         
         .chat-bubble { padding: 10px 14px; border-radius: 12px; margin-bottom: 6px; max-width: 85%; word-wrap: break-word; }
-        .chat-bubble.admin { background: #2563eb; color: white; margin-left: auto; }
-        .chat-bubble.user { background: #f1f5f9; color: #1e293b; }
+        .chat-bubble.admin { background: #f1f5f9; color: #1e293b; margin-right: auto; }
+        .chat-bubble.user { background: #2563eb; color: white; margin-left: auto; }
+        .chat-bubble.admin.has-profile { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; align-items: start; }
+        .chat-bubble-admin-avatar { width: 34px; height: 34px; grid-row: 1 / span 3; border: 2px solid #cbd5e1; border-radius: 50%; object-fit: cover; background: white; }
+        .chat-bubble-admin-content { min-width: 0; }
+        .chat-bubble .verified-profile-tick { width: 16px; height: 16px; flex-basis: 16px; margin-left: 2px; filter: none; }
         .chat-bubble .time { font-size: 9px; opacity: 0.7; display: block; margin-top: 4px; }
         .help-message-status{display:inline-flex;align-items:center;justify-content:center;margin-left:6px;font-size:12px;font-weight:900;letter-spacing:-2px;vertical-align:middle;color:#64748b}.help-message-status.delivered{color:#e2e8f0}.help-message-status.seen{width:14px;height:14px;border:1px solid rgba(255,255,255,.8);border-radius:50%;background:#16a34a;color:#fff;letter-spacing:0;font-size:9px}.help-message-status-label{margin-left:3px;font-size:9px;font-weight:700;letter-spacing:normal;color:#e2e8f0}.help-message-status.seen+.help-message-status-label{color:#bbf7d0}
         .chat-bubble .sender { font-size: 10px; font-weight: 700; display: block; margin-bottom: 2px; }
         
         #help-chat { min-height: 120px; max-height: 200px; overflow-y: auto; }
+        #help-modal.has-conversation .modal-box { width: min(720px, calc(100vw - 32px)); max-width: 720px; height: min(82vh, 720px); height: min(82dvh, 720px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
+        #help-modal.has-conversation #help-templates { display: none; }
+        #help-modal.has-conversation #help-chat { flex: 1 1 auto; min-height: 240px; max-height: none; }
+        #help-modal.has-conversation #help-intro { flex: 0 0 auto; }
         
         .control-select { border: 2px solid #e2e8f0; border-radius: 10px; padding: 6px 12px; font-size: 11px; font-weight: 700; background: white; outline: none; cursor: pointer; }
         .control-select:focus { border-color: #2563eb; }
@@ -585,7 +597,8 @@
         html[data-theme="dark"] [class~="bg-white/70"] { background-color: #1e293b !important; color: #e2e8f0; }
         html[data-theme="dark"] .bg-slate-50,
         html[data-theme="dark"] .bg-slate-100,
-        html[data-theme="dark"] .chat-bubble.user { background-color: #1e293b !important; color: #e2e8f0; }
+        html[data-theme="dark"] .chat-bubble.admin { background-color: #1e293b !important; color: #e2e8f0; }
+        html[data-theme="dark"] .chat-bubble.user { background-color: #2563eb !important; color: #fff; }
         html[data-theme="dark"] .bg-blue-50 { background-color: #172554 !important; }
         html[data-theme="dark"] .text-slate-900,
         html[data-theme="dark"] .text-slate-800,
@@ -931,7 +944,7 @@
                 <span class="live-typing-pill" title="All visitors, including guests, who are typing right now"><span class="live-typing-dot"></span>Typing now: <span id="live-typing-count">0</span></span>
                 <span class="live-logo" aria-label="Live typing count"><span class="live-logo-dot"></span>LIVE</span>
                 <span id="fullscreen-timer" class="stat-pill hidden">⏱ <span id="fullscreen-timer-display" class="num text-red-600">05:00</span></span>
-                <button type="button" onclick="openHelp()" class="help-button" aria-label="Help Line" title="Help Line"><span class="help-chat-icon" aria-hidden="true"><span></span><span></span><span></span></span><span>Help Line</span></button>
+                <button id="help-button" type="button" onclick="openHelp()" class="help-button" aria-label="Help Line" title="Help Line"><span class="help-chat-icon" aria-hidden="true"><span></span><span></span><span></span></span><span>Help Line</span><span id="help-unread-indicator" class="help-unread-indicator hidden" aria-label="Unread admin messages">0</span></button>
                 <select id="lang-switcher" onchange="setLanguage(this.value)" class="border border-slate-300 rounded-lg px-2 py-1 text-[9px] font-bold uppercase bg-white outline-none">
                     <option value="en">EN</option>
                     <option value="bn">BN</option>
@@ -1228,14 +1241,14 @@
             <h2>💬 Digital Help Line</h2>
             <p id="help-intro" class="text-[11px] text-slate-500 mb-3">Your name and user ID are automatically included with every message. Choose a ready message or type your own.</p>
             <input id="help-guest-name" class="slim-input mb-2 hidden" maxlength="60" autocomplete="name" placeholder="Your name (optional)">
-            <div class="grid grid-cols-2 gap-2 mb-3 text-[10px]">
+            <div id="help-templates" class="grid grid-cols-2 gap-2 mb-3 text-[10px]">
                 <button onclick="setHelpTemplate('password')" class="btn btn-outline py-2 text-left">Forgot Password</button>
                 <button onclick="setHelpTemplate('lesson')" class="btn btn-outline py-2 text-left">Request Lesson Change</button>
                 <button onclick="setHelpTemplate('competition')" class="btn btn-outline py-2 text-left">Competition Participation</button>
                 <button onclick="setHelpTemplate('other')" class="btn btn-outline py-2 text-left">Other Inquiry</button>
             </div>
             <div id="help-chat" class="bg-slate-50 rounded-xl p-3 mb-3 text-sm"></div>
-            <textarea id="help-msg" class="slim-input mb-2 h-24 resize-none" placeholder="Write your support request here..."></textarea>
+            <textarea id="help-msg" class="slim-input mb-2 h-24 resize-none" oninput="enterHelpConversationMode()" placeholder="Write your support request here..."></textarea>
             <div class="flex gap-2 mb-2">
                 <button onclick="sendHelp()" class="btn btn-primary flex-1">Send to Admin</button>
                 <button onclick="sendWhatsApp()" class="btn btn-success flex-1">Send via WhatsApp</button>
@@ -1602,6 +1615,16 @@
         let timeLeft = 300, timerInterval = null, isTimeOver = false;
         let helpListener = null;
         let helpListenerCallback = null;
+        let adminSenderProfileRef = null;
+        let adminSenderProfileCallback = null;
+        let sharedAdminSenderProfile = {
+            name: 'Admin',
+            avatar: 'app-icon-192.png',
+            verifiedBadge: true,
+            verifiedBadgeType: 'blue_tick_mark'
+        };
+        let helpUnreadListener = null;
+        let helpUnreadListenerCallback = null;
         let isCustomMode = false;
         let customTextContent = '';
         let rotateIdx = 0;
@@ -3192,6 +3215,7 @@
             recoverSavedTypingDraft();
             processPendingTypingScores();
             listenHelp();
+            startHelpUnreadListener();
             listenConversations();
             if (shouldOpenMessagesAfterLogin || new URLSearchParams(window.location.search).get('openMessages') === '1') {
                 shouldOpenMessagesAfterLogin = false;
@@ -3205,6 +3229,7 @@
 
         function logout() {
             stopMessagingListeners();
+            stopHelpUnreadListener();
             closeMessages();
             closeAuth();
             clearInterval(presenceHeartbeatTimer);
@@ -3229,6 +3254,7 @@
                 hideFloatingBonusNotice();
                 updateNav();
             }
+            startHelpUnreadListener();
         }
 
         function updateNav() {
@@ -4959,6 +4985,57 @@
             helpListenerCallback = null;
         }
 
+        function stopHelpUnreadListener() {
+            if (helpUnreadListener && helpUnreadListenerCallback) {
+                helpUnreadListener.off('value', helpUnreadListenerCallback);
+            }
+            helpUnreadListener = null;
+            helpUnreadListenerCallback = null;
+        }
+
+        function enterHelpConversationMode() {
+            document.getElementById('help-modal').classList.add('has-conversation');
+        }
+
+        function leaveHelpConversationMode() {
+            document.getElementById('help-modal').classList.remove('has-conversation');
+        }
+
+        function setHelpUnreadSignal(count) {
+            const button = document.getElementById('help-button');
+            const indicator = document.getElementById('help-unread-indicator');
+            if (!button || !indicator) return;
+            const unreadCount = Math.max(0, Number(count) || 0);
+            button.classList.toggle('is-unread', unreadCount > 0);
+            indicator.classList.toggle('hidden', unreadCount === 0);
+            indicator.classList.toggle('is-unread', unreadCount > 0);
+            indicator.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+            button.setAttribute(
+                'aria-label',
+                unreadCount > 0 ? `Help Line, ${unreadCount} unread admin message${unreadCount === 1 ? '' : 's'}` : 'Help Line'
+            );
+        }
+
+        function startHelpUnreadListener() {
+            stopHelpUnreadListener();
+            const sender = getHelpSender();
+            helpUnreadListener = db.ref('chat_messages');
+            helpUnreadListenerCallback = snap => {
+                const data = snap.val() || {};
+                let unreadCount = 0;
+                Object.values(data).forEach(message => {
+                    if (!message) return;
+                    if (String(message.from) !== 'admin' || String(message.to) !== String(sender.id)) return;
+                    if (!message.readAt && !message.read) unreadCount += 1;
+                });
+                setHelpUnreadSignal(unreadCount);
+            };
+            helpUnreadListener.on('value', helpUnreadListenerCallback, error => {
+                console.error('Help unread listener failed:', error);
+                setHelpUnreadSignal(0);
+            });
+        }
+
         function openHelp() {
             const guestNameInput = document.getElementById('help-guest-name');
             const intro = document.getElementById('help-intro');
@@ -4970,6 +5047,7 @@
                 guestNameInput.value = localStorage.getItem('helpVisitorName') || '';
             }
             document.getElementById('help-modal').classList.add('active');
+            leaveHelpConversationMode();
             document.getElementById('help-status').textContent = '';
             stopHelpListener();
             listenHelp();
@@ -4977,6 +5055,7 @@
 
         function closeHelp() { 
             document.getElementById('help-modal').classList.remove('active');
+            leaveHelpConversationMode();
             stopHelpListener();
         }
 
@@ -4988,6 +5067,30 @@
                 other: 'I need help with something else. Please check my account and respond.'
             };
             document.getElementById('help-msg').value = templates[type] || templates.other;
+            enterHelpConversationMode();
+            document.getElementById('help-msg').focus();
+        }
+
+        function listenAdminSenderProfile() {
+            if (adminSenderProfileRef && adminSenderProfileCallback) {
+                adminSenderProfileRef.off('value', adminSenderProfileCallback);
+            }
+            adminSenderProfileRef = db.ref('admin_sender_profile');
+            adminSenderProfileCallback = snapshot => {
+                const profile = snapshot.val() || {};
+                sharedAdminSenderProfile = {
+                    name: String(profile.name || 'Admin'),
+                    avatar: String(profile.avatar || 'app-icon-192.png'),
+                    verifiedBadge: true,
+                    verifiedBadgeType: 'blue_tick_mark'
+                };
+                if (document.getElementById('help-modal').classList.contains('active')) {
+                    listenHelp();
+                }
+            };
+            adminSenderProfileRef.on('value', adminSenderProfileCallback, error => {
+                console.error('Could not load admin sender profile:', error);
+            });
         }
 
         function listenHelp() {
@@ -5000,6 +5103,8 @@
                     .filter(([, m]) => (m.from === sender.id && m.to === 'admin') ||
                                       (m.from === 'admin' && m.to === sender.id))
                     .sort((a, b) => (a[1].timestamp || 0) - (b[1].timestamp || 0));
+                let outgoingMessageIndex = 0;
+                if (msgs.length > 0) enterHelpConversationMode();
                 const receiptUpdates = {};
                 const isHelpOpen = document.getElementById('help-modal').classList.contains('active');
                 msgs.forEach(([messageId, message]) => {
@@ -5035,9 +5140,41 @@
                         bubble.className = `chat-bubble ${isAdmin ? 'admin' : 'user'}`;
                         const label = document.createElement('span');
                         label.className = 'sender';
-                        label.textContent = isAdmin ? '👤 Admin' : '👤 You';
+                        label.textContent = isAdmin
+                            ? `👤 ${String(m.senderName || 'Admin')}`
+                            : '👤 You';
+                        if (isAdmin) {
+                            bubble.classList.add('has-profile');
+                            const avatar = document.createElement('img');
+                            avatar.className = 'chat-bubble-admin-avatar';
+                            avatar.alt = String(m.senderName || sharedAdminSenderProfile.name);
+                            avatar.src = String(m.senderAvatar || sharedAdminSenderProfile.avatar);
+                            avatar.onerror = () => { avatar.src = 'app-icon-192.png'; };
+                            bubble.appendChild(avatar);
+                            label.textContent = `👤 ${String(m.senderName || sharedAdminSenderProfile.name)}`;
+                            label.insertAdjacentHTML('beforeend', renderVerifiedBadge({
+                                verifiedBadge: true,
+                                verifiedBadgeType: m.senderVerifiedBadgeType || sharedAdminSenderProfile.verifiedBadgeType
+                            }));
+                        }
                         const text = document.createElement('span');
-                        text.textContent = String(m.message || '');
+                        let displayMessage = String(m.message || '');
+                        const legacyMatch = displayMessage.match(/^Name:\s*([\s\S]*?)\nID:\s*([^\n]*)\nMessage:\s*([\s\S]*)$/);
+                        if (!isAdmin) {
+                            const isFirstOutgoing = outgoingMessageIndex === 0;
+                            if (legacyMatch) {
+                                displayMessage = isFirstOutgoing
+                                    ? `Name: ${legacyMatch[1].trim()}\nID: ${legacyMatch[2].trim()}\nMessage: ${legacyMatch[3]}`
+                                    : legacyMatch[3];
+                            } else if (isFirstOutgoing) {
+                                displayMessage =
+                                    `Name: ${String(m.senderName || sender.name)}\n` +
+                                    `ID: ${String(m.senderId || sender.id)}\n` +
+                                    `Message: ${displayMessage}`;
+                            }
+                            outgoingMessageIndex += 1;
+                        }
+                        text.textContent = displayMessage;
                         const time = document.createElement('span');
                         time.className = 'time';
                         time.textContent = m.timestamp ? new Date(m.timestamp).toLocaleTimeString() : '';
@@ -5056,7 +5193,11 @@
                             receiptLabel.textContent = isSeen ? 'Seen' : isDelivered ? 'Delivered' : 'Sent';
                             time.appendChild(receiptLabel);
                         }
-                        bubble.append(label, text, time);
+                        if (isAdmin) {
+                            bubble.append(label, text, time);
+                        } else {
+                            bubble.append(label, text, time);
+                        }
                         container.appendChild(bubble);
                     });
                 }
@@ -5071,6 +5212,7 @@
         function sendHelp() {
             const msg = document.getElementById('help-msg').value.trim();
             if (!msg) return alert('Write a message');
+            enterHelpConversationMode();
             if (msg.length > 1000) {
                 document.getElementById('help-status').textContent = 'Messages must be 1,000 characters or less.';
                 return;
@@ -5081,18 +5223,25 @@
             if (sender.isGuest) {
                 localStorage.setItem('helpVisitorName', sender.name === 'Guest' ? '' : sender.name);
             }
-            const fullMessage = `Name: ${sender.name}\nID: ${sender.id}\nMessage: ${msg}`;
-            
-            const messageRef = db.ref('chat_messages').push();
-            messageRef.set({
-                from: sender.id,
-                to: 'admin',
-                message: fullMessage,
-                timestamp: Date.now(),
-                type: 'help',
-                senderName: sender.name,
-                senderId: sender.id,
-                read: false
+            db.ref('chat_messages').once('value').then(snapshot => {
+                const data = snapshot.val() || {};
+                const hasPreviousOutgoing = Object.values(data).some(message =>
+                    message && String(message.from) === String(sender.id) && String(message.to) === 'admin'
+                );
+                const fullMessage = hasPreviousOutgoing
+                    ? msg
+                    : `Name: ${sender.name}\nID: ${sender.id}\nMessage: ${msg}`;
+                return db.ref('chat_messages').push().set({
+                    from: sender.id,
+                    to: 'admin',
+                    message: fullMessage,
+                    timestamp: Date.now(),
+                    type: 'help',
+                    senderName: sender.name,
+                    senderId: sender.id,
+                    showSenderMeta: !hasPreviousOutgoing,
+                    read: false
+                });
             }).then(() => {
                 status.textContent = '✅ Message sent';
                 document.getElementById('help-msg').value = '';
@@ -5505,6 +5654,7 @@
             console.log('🚀 App starting...');
             listenForTypingScoreConnection();
             setupMessageNotifications();
+            listenAdminSenderProfile();
             document.addEventListener('fullscreenchange', updatePracticeFullscreenButton);
             if (window.visualViewport) {
                 window.visualViewport.addEventListener('resize', updatePracticeViewportHeight);
@@ -5575,6 +5725,7 @@
                 updateNav();
                 if (openLoginOnLoad || openMessagesOnLoad) openAuth();
             }
+            startHelpUnreadListener();
 
             // Typing input
             document.addEventListener('keydown', event => {
