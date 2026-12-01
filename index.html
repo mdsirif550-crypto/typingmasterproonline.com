@@ -340,6 +340,20 @@
     .mobile-notice-banner .mobile-notice-close { position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.2); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
     .mobile-notice-banner .mobile-notice-cta { display: block; padding: 11px 14px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 10px; background: linear-gradient(135deg, #2563eb, #0891b2); color: #fff; font-size: 14px; font-weight: 900; line-height: 1.5; text-align: center; text-decoration: none; }
     .mobile-notice-banner .mobile-notice-cta:focus-visible, .mobile-notice-banner .mobile-notice-close:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .home-notice-root { position: relative; display: flex; flex: 0 0 auto; align-items: center; }
+    .home-notice-button { position: relative; display: inline-flex; min-width: 34px; min-height: 32px; align-items: center; justify-content: center; gap: 4px; padding: 5px 9px; border: 1px solid rgba(255,255,255,0.28); border-radius: 999px; background: linear-gradient(135deg, #1d4ed8, #0369a1); color: #fff; font: inherit; font-size: 10px; font-weight: 900; cursor: pointer; }
+    .home-notice-button:hover { filter: brightness(1.12); }
+    .home-notice-indicator { position: absolute; top: -3px; right: -2px; width: 10px; height: 10px; border: 2px solid #082f49; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 0 rgba(239,68,68,.65); animation: home-notice-pulse 1.5s infinite; }
+    .home-notice-indicator[hidden] { display: none; }
+    @keyframes home-notice-pulse { 70% { box-shadow: 0 0 0 5px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+    .home-notice-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 100; display: none; width: min(320px, calc(100vw - 32px)); max-height: min(55vh, 360px); overflow-y: auto; padding: 12px; border: 1px solid rgba(125,211,252,.42); border-radius: 12px; background: rgba(2,20,32,.98); color: #f8fafc; box-shadow: 0 12px 32px rgba(0,0,0,.42); text-align: left; }
+    .home-notice-panel.is-open { display: block; }
+    .home-notice-panel[aria-hidden="true"] { display: none; }
+    .home-notice-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: #fde68a; font-size: 10px; font-weight: 900; }
+    .home-notice-date { color: #bae6fd; font-size: 9px; font-weight: 500; }
+    .home-notice-title { margin: 0 0 5px; color: #fff; font-size: 13px; font-weight: 900; line-height: 1.5; }
+    .home-notice-message { margin: 0; color: #e0f2fe; font-size: 11px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .home-notice-empty { margin: 0; color: #cbd5e1; font-size: 11px; }
     .mobile-typing-guidance { display: block; margin: 0 0 14px; padding: 12px; border: 1px solid rgba(250, 204, 21, 0.45); border-radius: 12px; background: rgba(120, 53, 15, 0.24); color: #fef3c7; font-size: 12px; line-height: 1.7; }
     .mobile-typing-guidance p + p { margin-top: 8px; }
     .mobile-typing-guidance a { display: block; margin-top: 9px; padding: 9px 12px; border-radius: 9px; background: #2563eb; color: #fff; font-weight: 900; text-align: center; text-decoration: none; }
@@ -633,6 +647,16 @@
           <h1>TypingMaster Pro <span>Online</span></h1>
         </div>
         <div class="welcome-banner-account">
+          <div class="home-notice-root" id="homeNoticeRoot">
+            <button id="homeNoticeButton" class="home-notice-button" type="button" aria-label="Admin notices" aria-expanded="false" aria-controls="homeNoticePanel" onclick="toggleHomeAdminNotice()">
+              <span aria-hidden="true">🔔</span><span id="homeNoticeIndicator" class="home-notice-indicator" aria-hidden="true" hidden></span>
+            </button>
+            <section id="homeNoticePanel" class="home-notice-panel" aria-label="Admin notice" aria-hidden="true">
+              <div class="home-notice-panel-header"><span>📣 ADMIN NOTICE</span><time id="homeNoticeDate" class="home-notice-date"></time></div>
+              <h2 id="homeNoticeTitle" class="home-notice-title">No notices yet</h2>
+              <p id="homeNoticeMessage" class="home-notice-empty">New notices from the admin will appear here.</p>
+            </section>
+          </div>
           <button class="welcome-banner-login" id="welcomeBannerLogin" type="button" onclick="openHomeAuth()" aria-label="Login or register" title="Login or register">👤 Login / Register</button>
           <a class="welcome-banner-profile" id="welcomeBannerProfile" href="typing_Master_Pro.html" aria-label="Open your typing profile" aria-expanded="false" aria-controls="welcomeBannerProfileDetails" hidden>
             <span class="welcome-banner-avatar-wrap"><img id="welcomeBannerProfileAvatar" src="app-icon-192.png" alt=""><span class="welcome-banner-verified" id="welcomeBannerVerifiedBadge" role="img" aria-label="Admin verified" title="Admin verified" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8 3.1 3.1L13 4.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
@@ -967,6 +991,8 @@
     let activitySessionId = null;
     let activityAnonymousUserId = null;
     let homeLeaderboardUsers = [];
+    let activeHomeAdminNoticeId = "";
+    let homeNoticeEventsBound = false;
     function getSharedGuestTypingId() {
       try {
         const existing = localStorage.getItem("typingMasterGuestPresenceId");
@@ -1065,6 +1091,91 @@
       list.hidden = false;
     }
 
+    function listenHomeAdminNotice(database) {
+      if (!homeNoticeEventsBound) {
+        document.addEventListener("click", event => {
+          const root = document.getElementById("homeNoticeRoot");
+          if (root && !root.contains(event.target)) closeHomeAdminNotice();
+        });
+        document.addEventListener("keydown", event => {
+          if (event.key === "Escape") closeHomeAdminNotice();
+        });
+        homeNoticeEventsBound = true;
+      }
+
+      database.ref("admin_notices/current").on("value", snapshot => {
+        const notice = snapshot.val();
+        if (!notice || !notice.id) {
+          activeHomeAdminNoticeId = "";
+          document.getElementById("homeNoticeTitle").textContent = "No notices yet";
+          document.getElementById("homeNoticeMessage").textContent =
+            "New notices from the admin will appear here.";
+          document.getElementById("homeNoticeMessage").className = "home-notice-empty";
+          document.getElementById("homeNoticeDate").textContent = "";
+          setHomeAdminNoticeUnread(false);
+          return;
+        }
+
+        activeHomeAdminNoticeId = String(notice.id);
+        document.getElementById("homeNoticeTitle").textContent =
+          String(notice.title || "Admin notice");
+        document.getElementById("homeNoticeMessage").textContent =
+          String(notice.message || "");
+        document.getElementById("homeNoticeMessage").className = "home-notice-message";
+        const date = document.getElementById("homeNoticeDate");
+        const createdAt = Number(notice.createdAt);
+        if (Number.isFinite(createdAt) && createdAt > 0) {
+          date.dateTime = new Date(createdAt).toISOString();
+          date.textContent = new Date(createdAt).toLocaleString();
+        } else {
+          date.removeAttribute("datetime");
+          date.textContent = "";
+        }
+        let lastSeenNoticeId = "";
+        try {
+          lastSeenNoticeId = localStorage.getItem("lastSeenHomeAdminNoticeId") || "";
+        } catch (error) {
+          console.error("Could not read the last-seen admin notice:", error);
+        }
+        setHomeAdminNoticeUnread(lastSeenNoticeId !== activeHomeAdminNoticeId);
+      }, error => {
+        console.error("Homepage admin notice listener failed:", error);
+      });
+    }
+
+    function setHomeAdminNoticeUnread(isUnread) {
+      const indicator = document.getElementById("homeNoticeIndicator");
+      const button = document.getElementById("homeNoticeButton");
+      if (indicator) indicator.hidden = !isUnread;
+      if (button) button.setAttribute("aria-label", isUnread ? "New admin notice" : "Admin notices");
+    }
+
+    function toggleHomeAdminNotice() {
+      const panel = document.getElementById("homeNoticePanel");
+      const button = document.getElementById("homeNoticeButton");
+      const isOpen = !panel.classList.contains("is-open");
+      panel.classList.toggle("is-open", isOpen);
+      panel.setAttribute("aria-hidden", String(!isOpen));
+      button.setAttribute("aria-expanded", String(isOpen));
+      if (isOpen && activeHomeAdminNoticeId) {
+        try {
+          localStorage.setItem("lastSeenHomeAdminNoticeId", activeHomeAdminNoticeId);
+          setHomeAdminNoticeUnread(false);
+        } catch (error) {
+          console.error("Could not mark the admin notice as seen:", error);
+        }
+      }
+    }
+
+    function closeHomeAdminNotice() {
+      const panel = document.getElementById("homeNoticePanel");
+      const button = document.getElementById("homeNoticeButton");
+      if (!panel || !button) return;
+      panel.classList.remove("is-open");
+      panel.setAttribute("aria-hidden", "true");
+      button.setAttribute("aria-expanded", "false");
+    }
+
     function initializeLiveActivity() {
       if (typeof firebase === "undefined" || !firebase.database) {
         console.error("Live activity unavailable: Firebase SDK did not load.");
@@ -1078,6 +1189,7 @@
         const app = firebase.apps.find(existing => existing.name === "[DEFAULT]") ||
           firebase.initializeApp(activityFirebaseConfig);
         activityDatabase = app.database();
+        listenHomeAdminNotice(activityDatabase);
         activityDatabase.ref("users").on("value", snapshot => {
           const data = snapshot.val() || {};
           const users = Object.entries(data).map(([id, user]) => ({ ...(user || {}), id }));
