@@ -9,6 +9,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
     <style>
         * { box-sizing: border-box; }
         body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f1f5f9; }
@@ -27,6 +28,11 @@
         .chat-main { min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
         .chat-messages { min-height: 0; max-height: none; flex: 1; overflow-y: auto; padding: 12px; background: #f8fafc; border-radius: 12px; }
         .chat-input-area { display: flex; gap: 8px; padding: 8px 0; }
+        .admin-sender-profile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
+        .admin-sender-profile img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #dbeafe; }
+        .admin-sender-profile .admin-verified-tick { width: 20px; height: 20px; flex: 0 0 20px; border: 0; }
+        .admin-sender-profile input[type="text"] { flex: 1 1 160px; min-width: 120px; }
+        .admin-sender-profile-status { min-height: 14px; padding-bottom: 5px; font-size: 10px; }
         
         .chat-item { padding: 10px 12px; border-radius: 12px; cursor: pointer; transition: 0.15s; display: flex; align-items: center; gap: 10px; border: 1px solid transparent; }
         .chat-item:hover { background: #f1f5f9; }
@@ -241,16 +247,30 @@
                     <!-- Main: Chat Window -->
                     <div class="chat-main">
                         <div id="chat-header" class="flex items-center gap-3 p-2 border-b border-slate-200">
-                            <img id="chat-user-avatar" class="w-10 h-10 rounded-full object-cover border-2 border-slate-200" src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
-                            <div>
-                                <div class="font-bold text-sm" id="chat-user-name">Select a chat</div>
-                                <div class="text-[10px] text-blue-600 font-semibold" id="chat-user-id">User ID: —</div>
-                                <div class="text-[10px] text-slate-500" id="chat-user-status">Offline</div>
-                            </div>
+                            <button type="button" onclick="copyChatUserId()" class="flex items-center gap-3 text-left rounded-lg px-1 py-1 hover:bg-slate-50" title="Click to copy User ID">
+                                <img id="chat-user-avatar" class="w-10 h-10 rounded-full object-cover border-2 border-slate-200" src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
+                                <div>
+                                    <div class="font-bold text-sm" id="chat-user-name">Select a chat</div>
+                                    <div class="flex items-center gap-1 text-[10px] text-blue-600 font-semibold">
+                                        <span id="chat-user-id">User ID: —</span>
+                                        <span aria-hidden="true">📋</span>
+                                    </div>
+                                    <div class="text-[10px] text-slate-500" id="chat-user-status">Offline</div>
+                                </div>
+                            </button>
                             <div class="ml-auto flex gap-1">
                                 <button onclick="deleteChat()" class="delete-btn" title="Delete chat">🗑️</button>
                             </div>
                         </div>
+                        <div class="admin-sender-profile">
+                            <img id="admin-sender-avatar-preview" src="app-icon-192.png" alt="Admin profile">
+                            <img class="admin-verified-tick" src="blue-tick-mark-transparent.png" alt="Verified admin" title="Verified admin">
+                            <input id="admin-sender-name" type="text" class="slim-input" maxlength="60" placeholder="Admin name" aria-label="Admin name">
+                            <label class="btn btn-primary" for="admin-sender-avatar-file">Change photo</label>
+                            <input id="admin-sender-avatar-file" class="hidden" type="file" accept="image/*" aria-label="Choose admin profile photo" onchange="uploadAdminSenderAvatar(this.files[0])">
+                            <button type="button" onclick="saveAdminSenderProfile()" class="btn btn-success" title="Save admin profile">Save</button>
+                        </div>
+                        <div id="admin-sender-profile-status" class="admin-sender-profile-status text-slate-500" role="status" aria-live="polite"></div>
                         <div class="chat-messages" id="chat-messages">
                             <div class="text-center text-slate-400 text-sm py-10">Select a user to start chatting</div>
                         </div>
@@ -313,11 +333,14 @@
             authDomain: "eirnbooster.firebaseapp.com",
             databaseURL: "https://eirnbooster-default-rtdb.firebaseio.com",
             projectId: "eirnbooster",
+            storageBucket: "eirnbooster.firebasestorage.app",
             messagingSenderId: "1062288115898",
             appId: "1:1062288115898:web:952df73a31a3acdc2e5a83"
         };
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
+        const storage = firebase.storage();
+        let adminSenderProfile = { name: 'Admin', avatar: 'app-icon-192.png', verifiedBadge: true, verifiedBadgeType: 'blue_tick_mark' };
         const DEFAULT_SECONDARY_BANNER_TEXT = 'TypingMaster Pro Online-এ স্বাগতম!';
         const VERIFIED_BADGE_TYPES = [
             { value: 'profile_star', label: 'Profile + star' },
@@ -362,6 +385,7 @@
             if (pass === '223311') {
                 document.getElementById('login-screen').classList.add('hidden');
                 document.getElementById('dashboard').classList.remove('hidden');
+                loadAdminSenderProfile();
                 initAdmin();
             } else {
                 alert('Wrong password!');
@@ -975,9 +999,15 @@
                 const name = document.createElement('div');
                 name.className = 'name';
                 name.textContent = user?.name || last?.senderName || 'Guest';
-                const userIdLabel = document.createElement('div');
-                userIdLabel.className = 'text-[10px] font-semibold text-blue-600 mt-0.5 break-all';
-                userIdLabel.textContent = 'ID: ' + (last?.senderId || uid);
+                const userIdLabel = document.createElement('button');
+                userIdLabel.type = 'button';
+                userIdLabel.className = 'text-[10px] font-semibold text-blue-600 mt-0.5 break-all text-left hover:underline';
+                userIdLabel.title = 'Copy User ID';
+                userIdLabel.textContent = 'ID: ' + (last?.senderId || uid) + ' 📋';
+                userIdLabel.addEventListener('click', event => {
+                    event.stopPropagation();
+                    copyUserId(last?.senderId || uid);
+                });
                 const preview = document.createElement('div');
                 preview.className = 'last-msg';
                 preview.textContent = last
@@ -1009,6 +1039,142 @@
                 item.append(avatar, info, details);
                 container.appendChild(item);
             });
+        }
+
+        function getAdminSenderProfile() {
+            const nameInput = document.getElementById('admin-sender-name');
+            const name = (nameInput?.value || '').trim() || 'Admin';
+            return { ...adminSenderProfile, name };
+        }
+
+        async function saveAdminSenderProfile() {
+            const profile = getAdminSenderProfile();
+            try {
+                await db.ref('admin_sender_profile').set(profile);
+                try {
+                    localStorage.setItem('adminSenderProfile', JSON.stringify(profile));
+                } catch (error) {
+                    console.warn('Could not cache admin sender profile locally:', error);
+                }
+                adminSenderProfile = profile;
+                document.getElementById('admin-sender-profile-status').textContent = 'Admin profile saved.';
+            } catch (error) {
+                console.error('Could not save admin sender profile:', error);
+                document.getElementById('admin-sender-profile-status').textContent =
+                    'Could not save admin profile. Check your connection and permissions.';
+            }
+        }
+
+        async function uploadAdminSenderAvatar(file) {
+            if (!file) return;
+            const status = document.getElementById('admin-sender-profile-status');
+            const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+            if (!allowedImageTypes.includes(file.type.toLowerCase())) {
+                status.textContent = 'Choose a JPEG, PNG, WebP, GIF, or AVIF image.';
+                document.getElementById('admin-sender-avatar-file').value = '';
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                status.textContent = 'Profile photo must be 5 MB or smaller.';
+                document.getElementById('admin-sender-avatar-file').value = '';
+                return;
+            }
+
+            status.textContent = 'Uploading profile photo...';
+            try {
+                const safeFileName = file.name.replace(/[^\w.-]/g, '_') || 'avatar';
+                const fileRef = storage.ref().child(`admin-profile/${Date.now()}-${safeFileName}`);
+                const snapshot = await fileRef.put(file, { contentType: file.type });
+                const avatar = await snapshot.ref.getDownloadURL();
+                adminSenderProfile = { ...getAdminSenderProfile(), avatar };
+                await db.ref('admin_sender_profile').set(adminSenderProfile);
+                try {
+                    localStorage.setItem('adminSenderProfile', JSON.stringify(adminSenderProfile));
+                } catch (error) {
+                    console.warn('Could not cache admin sender profile locally:', error);
+                }
+                document.getElementById('admin-sender-avatar-preview').src = avatar;
+                status.textContent = 'Profile photo uploaded and saved.';
+            } catch (error) {
+                console.error('Could not upload admin profile photo:', error);
+                status.textContent = 'Could not upload profile photo. Check Firebase Storage permissions and connection.';
+            } finally {
+                const input = document.getElementById('admin-sender-avatar-file');
+                if (input) input.value = '';
+            }
+        }
+
+        async function loadAdminSenderProfile() {
+            let profile = { name: 'Admin', avatar: 'app-icon-192.png', verifiedBadge: true, verifiedBadgeType: 'blue_tick_mark' };
+            try {
+                const snapshot = await db.ref('admin_sender_profile').once('value');
+                const saved = snapshot.val();
+                if (saved && typeof saved === 'object') {
+                    profile = {
+                        ...profile,
+                        name: String(saved.name || '').trim() || 'Admin',
+                        avatar: String(saved.avatar || '').trim() || 'app-icon-192.png',
+                        verifiedBadge: true,
+                        verifiedBadgeType: 'blue_tick_mark'
+                    };
+                } else {
+                    const localSaved = JSON.parse(localStorage.getItem('adminSenderProfile') || '{}');
+                    profile = {
+                        ...profile,
+                        name: String(localSaved.name || '').trim() || 'Admin',
+                        avatar: String(localSaved.avatar || '').trim() || 'app-icon-192.png'
+                    };
+                }
+            } catch (error) {
+                console.error('Could not load admin sender profile:', error);
+                document.getElementById('admin-sender-profile-status').textContent =
+                    'Could not load saved profile. Check your connection and permissions.';
+            }
+            adminSenderProfile = profile;
+            const nameInput = document.getElementById('admin-sender-name');
+            const preview = document.getElementById('admin-sender-avatar-preview');
+            if (nameInput) nameInput.value = profile.name;
+            if (preview) preview.src = profile.avatar;
+            if (preview) preview.onerror = () => { preview.src = 'app-icon-192.png'; };
+        }
+
+        function copyChatUserId() {
+            if (!currentChatUser) return;
+            const lastMessage = getLastMessage(currentChatUser);
+            const userId = lastMessage?.senderId || currentChatUser;
+            copyUserId(userId);
+        }
+
+        function copyUserId(userId) {
+            const idLabel = document.getElementById('chat-user-id');
+            const showCopied = () => {
+                if (idLabel) {
+                    idLabel.textContent = 'Copied: ' + userId;
+                    setTimeout(() => {
+                        idLabel.textContent = 'User ID: ' + userId;
+                    }, 1200);
+                }
+            };
+            const fallbackCopy = () => {
+                const textarea = document.createElement('textarea');
+                textarea.value = userId;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                } finally {
+                    textarea.remove();
+                }
+                showCopied();
+            };
+            if (navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(userId).then(showCopied).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
         }
 
         function openChat(userId) {
@@ -1088,7 +1254,12 @@
                     bubble.appendChild(sender);
                 }
                 const text = document.createElement('span');
-                text.textContent = String(m.message || '');
+                let displayMessage = String(m.message || '');
+                if (!isAdmin) {
+                    const legacyMatch = displayMessage.match(/^Name:\s*([\s\S]*?)\nID:\s*([^\n]*)\nMessage:\s*([\s\S]*)$/);
+                    if (legacyMatch) displayMessage = legacyMatch[3];
+                }
+                text.textContent = displayMessage;
                 const time = document.createElement('span');
                 time.className = 'time';
                 time.textContent = new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1119,13 +1290,18 @@
             if (!text || !currentChatUser) return;
 
             try {
+                const adminProfile = getAdminSenderProfile();
                 await db.ref('chat_messages').push({
                     from: 'admin',
                     to: currentChatUser,
                     message: text,
                     timestamp: Date.now(),
                     read: false,
-                    type: 'chat'
+                    type: 'chat',
+                    senderName: adminProfile.name,
+                    senderAvatar: adminProfile.avatar,
+                    senderVerified: true,
+                    senderVerifiedBadgeType: 'blue_tick_mark'
                 });
                 input.value = '';
             } catch (error) {
