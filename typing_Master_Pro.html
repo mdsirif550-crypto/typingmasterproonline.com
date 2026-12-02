@@ -1621,6 +1621,7 @@
         let typingLang = 'en';
         let currentLanguage = 'en';
         let isStarted = false, isPracticeReady = false, startTime = null, sessionMistakes = 0, correctChars = 0;
+        let sessionAccuracyAttempts = 0, sessionAccuracyMistakes = 0;
         let liveWpm = 0, lastWpmSampleAt = null, lastWpmSampleCorrectChars = 0;
         let selectedDurationMinutes = 5;
         let timeLeft = 300, timerInterval = null, isTimeOver = false;
@@ -3082,6 +3083,8 @@
             startTime = null;
             timeLeft = selectedDurationMinutes * 60;
             sessionMistakes = 0;
+            sessionAccuracyAttempts = 0;
+            sessionAccuracyMistakes = 0;
             correctChars = 0;
             liveWpm = 0;
             lastWpmSampleAt = null;
@@ -5975,7 +5978,23 @@
                     previousTypedChars[commonPrefix] === typed[commonPrefix]) {
                     commonPrefix++;
                 }
-                sessionMistakes = 0;
+                let commonSuffix = 0;
+                while (commonSuffix < previousTypedChars.length - commonPrefix &&
+                    commonSuffix < typed.length - commonPrefix &&
+                    previousTypedChars[previousTypedChars.length - 1 - commonSuffix] ===
+                    typed[typed.length - 1 - commonSuffix]) {
+                    commonSuffix++;
+                }
+
+                const changedTypedEnd = typed.length - commonSuffix;
+                for (let i = commonPrefix; i < changedTypedEnd; i++) {
+                    sessionAccuracyAttempts++;
+                    if (typed[i] !== normalizeTypingText(displayChars[i]?.textContent || '')) {
+                        sessionAccuracyMistakes++;
+                    }
+                }
+
+                sessionMistakes = sessionAccuracyMistakes;
                 correctChars = 0;
                 for (let i = commonPrefix; i < Math.min(displayChars.length, Math.max(previousTypedChars.length, typed.length) + 1); i++) {
                     const span = displayChars[i];
@@ -5995,15 +6014,15 @@
                 for (let i = 0; i < typed.length; i++) {
                     if (typed[i] === normalizeTypingText(displayChars[i]?.textContent || '')) {
                         correctChars++;
-                    } else {
-                        sessionMistakes++;
                     }
                 }
                 updateFloatingBonusNotice();
                 previousTypedChars = typed;
                 const wpm = updateLiveWpm();
                 setTypingStatus(true, wpm);
-                const accuracy = typed.length > 0 ? Math.max(0, Math.round((correctChars / typed.length) * 100)) : 0;
+                const accuracy = sessionAccuracyAttempts > 0
+                    ? Math.max(0, Math.round(((sessionAccuracyAttempts - sessionAccuracyMistakes) / sessionAccuracyAttempts) * 100))
+                    : 0;
                 document.getElementById('live-chars').textContent = typed.length;
                 document.getElementById('live-mistakes').textContent = sessionMistakes;
                 document.getElementById('live-accuracy').textContent = accuracy;
