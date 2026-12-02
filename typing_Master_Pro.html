@@ -1080,12 +1080,13 @@
             <div class="flex flex-wrap gap-2 font-bold text-[10px] uppercase text-slate-700">
                 <label class="stat-pill typing-duration-pill">⏳
                     <select id="typing-duration-select" aria-label="Typing duration" onchange="setTypingDuration(this.value)">
+                        <option value="" selected disabled>Set time</option>
                         <option value="1">1 min</option>
                         <option value="3">3 min</option>
-                        <option value="5" selected>5 min</option>
+                        <option value="5">5 min</option>
                     </select>
                 </label>
-                <span class="stat-pill">⏱ <span id="timer-display" class="num text-red-600">05:00</span></span>
+                <span class="stat-pill">⏱ <span id="timer-display" class="num text-red-600">--:--</span></span>
                 <span class="stat-pill">📝 <span id="live-chars" class="num text-blue-600">0</span></span>
                 <span class="stat-pill">❌ <span id="live-mistakes" class="num text-red-600">0</span></span>
                 <span class="stat-pill">🎯 <span id="live-accuracy" class="num text-rose-600">0</span>%</span>
@@ -1660,8 +1661,8 @@
         let isStarted = false, isPracticeReady = false, startTime = null, sessionMistakes = 0, correctChars = 0;
         let sessionAccuracyAttempts = 0, sessionAccuracyMistakes = 0;
         let liveWpm = 0, maxLiveWpm = 0, lastWpmSampleAt = null, lastWpmSampleCorrectChars = 0;
-        let selectedDurationMinutes = 5;
-        let timeLeft = 300, timerInterval = null, isTimeOver = false;
+        let selectedDurationMinutes = null;
+        let timeLeft = 0, timerInterval = null, isTimeOver = false;
         let helpListener = null;
         let helpListenerCallback = null;
         let adminSenderProfileRef = null;
@@ -3124,11 +3125,11 @@
             document.getElementById('practice-stage').classList.add('practice-locked');
             document.getElementById('start-typing-button').hidden = false;
             document.getElementById('typing-duration-select').disabled = false;
-            document.getElementById('typing-duration-select').value = String(selectedDurationMinutes);
+            document.getElementById('typing-duration-select').value = selectedDurationMinutes === null ? '' : String(selectedDurationMinutes);
             isStarted = false;
             isTimeOver = false;
             startTime = null;
-            timeLeft = selectedDurationMinutes * 60;
+            timeLeft = selectedDurationMinutes === null ? 0 : selectedDurationMinutes * 60;
             sessionMistakes = 0;
             sessionAccuracyAttempts = 0;
             sessionAccuracyMistakes = 0;
@@ -3151,8 +3152,12 @@
 
         function startTypingPractice() {
             if (isPracticeReady || isTimeOver) return;
-            document.getElementById('typing-duration-modal').classList.add('active');
-            document.getElementById('typing-duration-1').focus();
+            if (selectedDurationMinutes === null) {
+                document.getElementById('typing-duration-modal').classList.add('active');
+                document.getElementById('typing-duration-1').focus();
+                return;
+            }
+            chooseTypingDuration(selectedDurationMinutes);
         }
 
         function chooseTypingDuration(minutes) {
@@ -3227,7 +3232,7 @@
         function updateTypingTimerDisplay() {
             const minutes = String(Math.floor(timeLeft / 60)).padStart(2, '0');
             const seconds = String(timeLeft % 60).padStart(2, '0');
-            const timerText = `${minutes}:${seconds}`;
+            const timerText = selectedDurationMinutes === null ? '--:--' : `${minutes}:${seconds}`;
             document.getElementById('timer-display').textContent = timerText;
             document.getElementById('fullscreen-timer-display').textContent = timerText;
         }
@@ -3236,15 +3241,16 @@
             const minutes = Number(value);
             if (![1, 3, 5].includes(minutes)) {
                 console.warn('Unsupported typing duration selected:', value);
-                document.getElementById('typing-duration-select').value = String(selectedDurationMinutes);
+                document.getElementById('typing-duration-select').value = selectedDurationMinutes === null ? '' : String(selectedDurationMinutes);
                 return;
             }
             if (isStarted) {
-                document.getElementById('typing-duration-select').value = String(selectedDurationMinutes);
+                document.getElementById('typing-duration-select').value = selectedDurationMinutes === null ? '' : String(selectedDurationMinutes);
                 return;
             }
             selectedDurationMinutes = minutes;
             timeLeft = selectedDurationMinutes * 60;
+            document.getElementById('typing-duration-select').value = String(selectedDurationMinutes);
             updateTypingTimerDisplay();
         }
 
