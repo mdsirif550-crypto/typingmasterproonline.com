@@ -349,17 +349,34 @@
         html.messages-only #page-loader { display: none !important; }
         html.embedded-messages #messages-modal .direct-messages-modal > .flex.items-center.justify-between > .flex.items-center.gap-2 > button[aria-label="Close messages"] { display: none; }
         .modal-box { background: white; border-radius: 24px; max-width: 480px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; box-shadow: 0 25px 60px rgba(0,0,0,0.3); }
+        .typing-duration-choice-button { position: relative; overflow: hidden; isolation: isolate; border: 1px solid rgba(255,255,255,.55); border-radius: 14px; color: #fff; font-weight: 1000; text-shadow: 0 1px 2px rgba(15,23,42,.35); box-shadow: 0 5px 0 var(--duration-button-shadow), 0 9px 18px var(--duration-button-glow), inset 0 1px 1px rgba(255,255,255,.65), inset 0 -2px 4px rgba(15,23,42,.2); transition: transform .16s ease, box-shadow .16s ease, filter .16s ease; }
+        .typing-duration-choice-button::before { position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,.34), transparent 52%); content: ""; pointer-events: none; }
+        .typing-duration-choice-button::after { position: absolute; z-index: -1; top: -40%; bottom: -40%; left: -55%; width: 38%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); content: ""; transform: skewX(-20deg); animation: duration-button-shine 3.2s ease-in-out infinite; pointer-events: none; }
+        .typing-duration-choice-button span { position: relative; z-index: 1; }
+        .typing-duration-choice-button:hover { filter: brightness(1.12) saturate(1.15); transform: translateY(-2px); box-shadow: 0 7px 0 var(--duration-button-shadow), 0 13px 24px var(--duration-button-glow), inset 0 1px 1px rgba(255,255,255,.75), inset 0 -2px 4px rgba(15,23,42,.18); }
+        .typing-duration-choice-button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--duration-button-shadow), 0 4px 10px var(--duration-button-glow), inset 0 2px 5px rgba(15,23,42,.25); }
+        .typing-duration-choice-button:focus-visible, .typing-duration-cancel-button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+        .typing-duration-choice-button.is-blue { --duration-button-shadow: #1d4ed8; --duration-button-glow: rgba(37,99,235,.42); background: linear-gradient(145deg, #60a5fa, #2563eb 55%, #1d4ed8); }
+        .typing-duration-choice-button.is-purple { --duration-button-shadow: #6d28d9; --duration-button-glow: rgba(124,58,237,.4); background: linear-gradient(145deg, #c084fc, #9333ea 55%, #6d28d9); }
+        .typing-duration-choice-button.is-teal { --duration-button-shadow: #0f766e; --duration-button-glow: rgba(13,148,136,.4); background: linear-gradient(145deg, #5eead4, #0d9488 55%, #0f766e); }
+        .typing-duration-cancel-button { border: 1px solid #cbd5e1; background: linear-gradient(180deg, #fff, #e2e8f0); box-shadow: 0 3px 0 #cbd5e1, 0 5px 12px rgba(15,23,42,.12), inset 0 1px 1px #fff; transition: transform .16s ease, box-shadow .16s ease; }
+        .typing-duration-cancel-button:hover { transform: translateY(-1px); box-shadow: 0 4px 0 #cbd5e1, 0 8px 16px rgba(15,23,42,.16), inset 0 1px 1px #fff; }
+        .typing-duration-cancel-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #cbd5e1, inset 0 2px 4px rgba(15,23,42,.12); }
+        @keyframes duration-button-shine { 0%, 15% { left: -55%; } 55%, 100% { left: 125%; } }
+        @media (prefers-reduced-motion: reduce) { .typing-duration-choice-button, .typing-duration-cancel-button { transition: none; } .typing-duration-choice-button::after { animation: none; } }
         #time-up-modal .time-up-result-box { max-width: 560px; padding: 28px; border: 2px solid #c4b5fd; background: linear-gradient(145deg, #ffffff, #f5f3ff 55%, #eff6ff); box-shadow: 0 28px 80px rgba(30, 27, 75, 0.38); }
         #time-up-modal .time-up-result-title { margin-bottom: 5px; color: #312e81; font-size: 22px; letter-spacing: 0.02em; }
         #time-up-modal .time-up-result-subtitle { margin-bottom: 20px; color: #64748b; font-size: 12px; font-weight: 800; }
-        #time-up-modal .time-up-result-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+        #time-up-modal .time-up-result-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
         #time-up-modal .time-up-metric { min-width: 0; padding: 14px 8px 12px; border: 1px solid transparent; border-radius: 16px; box-shadow: 0 5px 14px rgba(15, 23, 42, 0.08); }
         #time-up-modal .time-up-metric-value { margin: 0; font-size: clamp(20px, 5vw, 28px); font-weight: 1000; line-height: 1.1; font-variant-numeric: tabular-nums; }
         #time-up-modal .time-up-metric-label { margin: 5px 0 0; font-size: 10px; font-weight: 900; letter-spacing: 0.04em; }
         #time-up-modal .time-up-metric-characters { border-color: #a7f3d0; background: linear-gradient(145deg, #ecfdf5, #d1fae5); color: #047857; }
         #time-up-modal .time-up-metric-wpm { border-color: #bfdbfe; background: linear-gradient(145deg, #eff6ff, #dbeafe); color: #1d4ed8; }
         #time-up-modal .time-up-metric-mistakes { border-color: #fecaca; background: linear-gradient(145deg, #fff1f2, #ffe4e6); color: #dc2626; }
+        #time-up-modal .time-up-metric-accuracy { border-color: #fbcfe8; background: linear-gradient(145deg, #fdf2f8, #fce7f3); color: #be185d; }
         #time-up-modal .time-up-metric-points { border-color: #fde68a; background: linear-gradient(145deg, #fffbeb, #fef3c7); color: #b45309; }
+        #time-up-modal .time-up-score-breakdown { margin: -4px 0 14px; padding: 10px 12px; border: 1px solid #dbeafe; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-size: 12px; font-weight: 900; line-height: 1.7; }
         #time-up-modal .time-up-save-message { min-height: 24px; color: #334155; font-size: 13px; font-weight: 900; }
         #time-up-modal .time-up-rank-message { min-height: 24px; margin: 7px 0 17px; color: #047857; font-size: 13px; font-weight: 1000; }
         #time-up-modal .time-up-continue-button { min-width: 180px; padding: 11px 22px; border: 0; border-radius: 12px; background: linear-gradient(100deg, #4f46e5, #2563eb); color: white; font: inherit; font-size: 13px; font-weight: 1000; box-shadow: 0 7px 18px rgba(37, 99, 235, 0.3); cursor: pointer; }
@@ -1144,17 +1161,22 @@
                     </div>
                     <div class="time-up-metric time-up-metric-wpm">
                         <p id="time-up-wpm" class="time-up-metric-value">0</p>
-                        <p class="time-up-metric-label">WPM</p>
+                        <p class="time-up-metric-label">সর্বোচ্চ WPM</p>
                     </div>
                     <div class="time-up-metric time-up-metric-mistakes">
                         <p id="time-up-mistakes" class="time-up-metric-value">0</p>
                         <p class="time-up-metric-label">ভুল</p>
+                    </div>
+                    <div class="time-up-metric time-up-metric-accuracy">
+                        <p id="time-up-accuracy" class="time-up-metric-value">0%</p>
+                        <p class="time-up-metric-label">নিখুঁততা</p>
                     </div>
                     <div class="time-up-metric time-up-metric-points">
                         <p id="time-up-points" class="time-up-metric-value">0</p>
                         <p class="time-up-metric-label">পয়েন্ট</p>
                     </div>
                 </div>
+                <p id="time-up-score-breakdown" class="time-up-score-breakdown" aria-live="polite"></p>
                 <p id="time-up-message" class="time-up-save-message" aria-live="polite"></p>
                 <p id="time-up-rank-message" class="time-up-rank-message" aria-live="polite"></p>
                 <button type="button" onclick="closeTimeUpNotice()" class="time-up-continue-button">আবার টাইপ করুন · Continue</button>
@@ -1201,6 +1223,19 @@
 
     <!-- ===== MODALS ===== -->
 
+    <div id="typing-duration-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="typing-duration-title" onclick="if(event.target===this) closeTypingDurationChoice()">
+        <div class="modal-box text-center">
+            <h2 id="typing-duration-title" class="text-lg font-black text-slate-800">কতক্ষণ টাইপ করবেন?</h2>
+            <p class="mb-4 text-xs font-bold text-slate-500">অনুশীলনের সময় বেছে নিন</p>
+            <div class="grid grid-cols-3 gap-2">
+                <button id="typing-duration-1" type="button" onclick="chooseTypingDuration(1)" class="typing-duration-choice-button is-blue px-3 py-3 text-sm"><span>১ মিনিট</span></button>
+                <button type="button" onclick="chooseTypingDuration(3)" class="typing-duration-choice-button is-purple px-3 py-3 text-sm"><span>৩ মিনিট</span></button>
+                <button type="button" onclick="chooseTypingDuration(5)" class="typing-duration-choice-button is-teal px-3 py-3 text-sm"><span>৫ মিনিট</span></button>
+            </div>
+            <button type="button" onclick="closeTypingDurationChoice()" class="typing-duration-cancel-button mt-4 w-full rounded-lg py-2 text-xs font-bold text-slate-600">Cancel</button>
+        </div>
+    </div>
+
     <!-- Auth Modal -->
     <div id="auth-modal" class="modal-overlay">
         <div class="modal-box">
@@ -1218,9 +1253,9 @@
             <h2>✏️ Edit Profile</h2>
             <span class="level-frame-wrap level-color-ring mx-auto mb-3"><img id="edit-preview" class="w-20 h-20 rounded-full border-2 border-blue-500 object-cover" src=""></span>
             <input type="file" id="edit-avatar-file" accept="image/*" onchange="handleAvatarUpload(event)" class="w-full text-[10px] mb-2 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:bg-blue-600 file:text-white file:font-bold">
-            <input id="edit-id" class="slim-input mb-2 uppercase" placeholder="User ID">
+            <input id="edit-id" class="slim-input mb-2 uppercase" placeholder="User ID" readonly title="Account ID cannot be changed">
             <input id="edit-name" class="slim-input mb-2" placeholder="Display Name">
-            <input id="edit-pic" class="slim-input mb-2" placeholder="Avatar URL" oninput="document.getElementById('edit-preview').src=this.value||DEFAULT_AVATAR">
+            <input id="edit-pic" type="hidden" oninput="document.getElementById('edit-preview').src=this.value||DEFAULT_AVATAR">
             <input id="edit-whatsapp" type="tel" inputmode="tel" class="slim-input mb-2" placeholder="WhatsApp number with country code">
             <label class="flex items-center gap-2 text-[10px] font-bold text-slate-600 mb-2"><input id="edit-show-whatsapp" type="checkbox" class="accent-green-600"> Show my number on my public profile</label>
             <label class="flex items-center gap-2 text-[10px] font-bold text-slate-600 mb-2"><input id="edit-has-whatsapp" type="checkbox" class="accent-green-600"> This number has a WhatsApp account</label>
@@ -1239,7 +1274,8 @@
             <label class="flex items-center gap-2 text-[10px] font-bold text-slate-600 mb-2"><input id="edit-show-location" type="checkbox" class="accent-blue-600"> Show city/country publicly on my profile</label>
             <textarea id="edit-bio" class="slim-input mb-3 h-16 resize-none" placeholder="Bio..."></textarea>
             <p class="text-[9px] text-slate-500 mb-3">Unchecked contacts are hidden from your profile view. Contact details are still stored in the app database and may be accessible to database readers.</p>
-            <button onclick="saveProfile()" class="btn btn-primary w-full">Update Profile</button>
+            <button id="edit-profile-save-button" onclick="saveProfile()" class="btn btn-primary w-full">Update Profile</button>
+            <p id="edit-profile-status" class="mt-2 text-center text-[10px] font-bold text-slate-500" role="status" aria-live="polite"></p>
             <button onclick="closeEdit()" class="w-full mt-2 text-slate-400 text-[10px] font-bold uppercase">Close</button>
         </div>
     </div>
@@ -1503,6 +1539,7 @@
         let serverTimeOffsetReady = false;
         let isFirebaseConnected = false;
         let isScoreQueueProcessing = false;
+        const pendingProfileSyncs = new Set();
         let scoreSessionId = null;
         let scoreSessionSequence = 0;
         let scoreCheckpoint = { typedChars: 0, correctChars: 0, mistakes: 0 };
@@ -1622,7 +1659,7 @@
         let currentLanguage = 'en';
         let isStarted = false, isPracticeReady = false, startTime = null, sessionMistakes = 0, correctChars = 0;
         let sessionAccuracyAttempts = 0, sessionAccuracyMistakes = 0;
-        let liveWpm = 0, lastWpmSampleAt = null, lastWpmSampleCorrectChars = 0;
+        let liveWpm = 0, maxLiveWpm = 0, lastWpmSampleAt = null, lastWpmSampleCorrectChars = 0;
         let selectedDurationMinutes = 5;
         let timeLeft = 300, timerInterval = null, isTimeOver = false;
         let helpListener = null;
@@ -1681,6 +1718,14 @@
         let timeUpNoticeWpm = 0;
         let timeUpNoticeMistakes = 0;
         let timeUpNoticeCharacters = 0;
+        let timeUpNoticeCorrectGroups = 0;
+        let timeUpNoticeAccuracy = 0;
+
+        function calculateTypingPoints(correctChars, mistakes) {
+            const correctPointGroups = Math.floor(Math.max(0, Number(correctChars) || 0) / 5);
+            const mistakeCount = Math.max(0, Number(mistakes) || 0);
+            return Math.max(0, (correctPointGroups * 2) - mistakeCount);
+        }
 
         // ============================================
         // LEVEL SYSTEM
@@ -1882,7 +1927,7 @@
 
         function getFloatingBonusStatus() {
             if (!loggedInUser || !loggedInUser.id) {
-                const estimatedPoints = Math.floor(Math.max(0, Number(correctChars) || 0) / 5);
+                const estimatedPoints = calculateTypingPoints(correctChars, sessionMistakes);
                 return {
                     guest: true,
                     estimatedPoints,
@@ -1904,7 +1949,8 @@
                 })
                 .reduce((total, entry) => total + Math.max(0, Number(entry.earned) || 0), 0);
             const liveSessionPoints = isStarted && startTime
-                ? Math.max(0, Math.floor(correctChars / 5) - Math.floor(scoreCheckpoint.correctChars / 5))
+                ? calculateTypingPoints(correctChars, sessionMistakes) -
+                    calculateTypingPoints(scoreCheckpoint.correctChars, scoreCheckpoint.mistakes)
                 : 0;
             const totalEarned = earned + pendingQueuePoints + liveSessionPoints;
             const claimed = progress.dailyBonusClaimedDay === day;
@@ -2782,7 +2828,8 @@
                 if (serverTimeOffsetReady) archiveStaleMonthlyEvents(data, currentMonth);
                 const updates = {};
                 allUsers = Object.keys(data).map(k => {
-                    const user = { ...data[k], id: k };
+                    const pendingProfile = getPendingProfileUpdate(k);
+                    const user = { ...data[k], ...(pendingProfile || {}), id: k };
                     if (serverTimeOffsetReady) {
                         const hasValidMonth = /^\d{4}-\d{2}$/.test(user.monthlyPointsMonth || '');
                         if (hasValidMonth && user.monthlyPointsMonth < currentMonth) {
@@ -3087,6 +3134,7 @@
             sessionAccuracyMistakes = 0;
             correctChars = 0;
             liveWpm = 0;
+            maxLiveWpm = 0;
             lastWpmSampleAt = null;
             lastWpmSampleCorrectChars = 0;
             clearInterval(timerInterval);
@@ -3103,12 +3151,30 @@
 
         function startTypingPractice() {
             if (isPracticeReady || isTimeOver) return;
+            document.getElementById('typing-duration-modal').classList.add('active');
+            document.getElementById('typing-duration-1').focus();
+        }
+
+        function chooseTypingDuration(minutes) {
+            if (![1, 3, 5].includes(Number(minutes))) {
+                console.warn('Unsupported typing duration selected:', minutes);
+                return;
+            }
+            setTypingDuration(minutes);
+            closeTypingDurationChoice();
             isPracticeReady = true;
             document.getElementById('practice-stage').classList.remove('practice-locked');
             const input = document.getElementById('typing-input');
             input.disabled = false;
             document.getElementById('start-typing-button').hidden = true;
             input.focus({ preventScroll: true });
+        }
+
+        function closeTypingDurationChoice() {
+            document.getElementById('typing-duration-modal').classList.remove('active');
+            if (!isPracticeReady && !isTimeOver) {
+                document.getElementById('start-typing-button').focus({ preventScroll: true });
+            }
         }
 
         function startTimer() {
@@ -3119,6 +3185,7 @@
             document.getElementById('typing-duration-select').disabled = true;
             updateTypingTimerDisplay();
             liveWpm = 0;
+            maxLiveWpm = 0;
             lastWpmSampleAt = null;
             lastWpmSampleCorrectChars = 0;
             timerInterval = setInterval(() => {
@@ -3135,10 +3202,14 @@
                     document.getElementById('submit-btn').classList.remove('hidden');
                     if (typingLang === 'en') {
                         timeUpNoticeSessionId = scoreSessionId;
-                        timeUpNoticePoints = Math.floor(correctChars / 5);
-                        timeUpNoticeWpm = getAverageTypingWpm();
+                        timeUpNoticePoints = calculateTypingPoints(correctChars, sessionMistakes);
+                        timeUpNoticeWpm = getPeakTypingWpm();
                         timeUpNoticeMistakes = sessionMistakes;
                         timeUpNoticeCharacters = Number(document.getElementById('live-chars').textContent) || 0;
+                        timeUpNoticeCorrectGroups = Math.floor(Math.max(0, correctChars) / 5);
+                        timeUpNoticeAccuracy = sessionAccuracyAttempts > 0
+                            ? Math.max(0, Math.round(((sessionAccuracyAttempts - sessionAccuracyMistakes) / sessionAccuracyAttempts) * 100))
+                            : 0;
                     }
                     saveTypingScore({ final: true, automatic: true });
                     resetTyping({ preserveDraft: true, advanceLesson: true });
@@ -3188,7 +3259,18 @@
             document.getElementById('time-up-characters').textContent = timeUpNoticeCharacters;
             document.getElementById('time-up-wpm').textContent = timeUpNoticeWpm;
             document.getElementById('time-up-mistakes').textContent = timeUpNoticeMistakes;
+            document.getElementById('time-up-accuracy').textContent = `${timeUpNoticeAccuracy}%`;
             document.getElementById('time-up-points').textContent = timeUpNoticePoints;
+            const grossPoints = timeUpNoticeCorrectGroups * 2;
+            const mistakeText = timeUpNoticeMistakes > 0
+                ? `${timeUpNoticeMistakes}টি ভুলের কারণে ${timeUpNoticeMistakes} পয়েন্ট`
+                : 'কোনো ভুল নেই';
+            document.getElementById('time-up-score-breakdown').textContent =
+                `আপনার সর্বোচ্চ WPM: ${timeUpNoticeWpm}। ` +
+                `নিখুঁততা: ${timeUpNoticeAccuracy}%। ` +
+                `আপনি মোট পয়েন্ট পেয়েছেন ${grossPoints}${timeUpNoticeMistakes > 0 ?
+                    `, ${mistakeText} মাইনাস হয়ে ${timeUpNoticePoints} পয়েন্ট জমা হবে আপনার অ্যাকাউন্টে।` :
+                    ', কোনো ভুল নেই; মোট ' + timeUpNoticePoints + ' পয়েন্ট জমা হবে আপনার অ্যাকাউন্টে।'}`;
             const saveMessage = saveState === 'saved'
                 ? 'আপনার পয়েন্ট সেভ হয়েছে।'
                 : saveState === 'login-required'
@@ -4968,6 +5050,57 @@
             }
         }
 
+        function getPendingProfileUpdate(userId) {
+            try {
+                const pending = JSON.parse(localStorage.getItem(`pendingProfileUpdate:${String(userId).toLowerCase()}`) || 'null');
+                return pending && typeof pending === 'object' ? pending : null;
+            } catch (error) {
+                console.error('Could not read pending profile update:', error);
+                return null;
+            }
+        }
+
+        function setPendingProfileUpdate(userId, profile) {
+            try {
+                localStorage.setItem(`pendingProfileUpdate:${String(userId).toLowerCase()}`, JSON.stringify(profile));
+                return true;
+            } catch (error) {
+                console.error('Could not save pending profile update locally:', error);
+                return false;
+            }
+        }
+
+        function clearPendingProfileUpdate(userId) {
+            try {
+                localStorage.removeItem(`pendingProfileUpdate:${String(userId).toLowerCase()}`);
+            } catch (error) {
+                console.error('Could not clear pending profile update:', error);
+            }
+        }
+
+        function syncPendingProfileUpdate(userId) {
+            const id = String(userId || '').trim();
+            const key = id.toLowerCase();
+            if (!id || !isFirebaseConnected || pendingProfileSyncs.has(key)) return;
+            const pending = getPendingProfileUpdate(id);
+            if (!pending) return;
+
+            pendingProfileSyncs.add(key);
+            db.ref('users/' + id).update(pending).then(() => {
+                if (JSON.stringify(getPendingProfileUpdate(id)) === JSON.stringify(pending)) {
+                    clearPendingProfileUpdate(id);
+                }
+                if (loggedInUser && String(loggedInUser.id).toLowerCase() === key &&
+                    document.getElementById('edit-modal').classList.contains('active')) {
+                    document.getElementById('edit-profile-status').textContent = '✅ প্রোফাইল সার্ভারে সেভ হয়েছে।';
+                }
+            }).catch(error => {
+                console.error('Pending profile sync failed:', error);
+            }).finally(() => {
+                pendingProfileSyncs.delete(key);
+            });
+        }
+
         function clearProfileLocation() {
             document.getElementById('edit-location').value = '';
             document.getElementById('edit-show-location').checked = false;
@@ -5018,8 +5151,10 @@
             if (!loggedInUser) return;
             const oldId = loggedInUser.id;
             const oldIdNorm = String(oldId || '').trim().toLowerCase();
-            const rawId = document.getElementById('edit-id').value.trim();
-            const newId = String(rawId).trim().toLowerCase();
+            // Account ID is the permanent database session key. It must not be renamed
+            // from the profile editor, otherwise stored drafts, presence and local login
+            // data can point to a different account.
+            const newId = oldIdNorm;
             const name = document.getElementById('edit-name').value.trim();
             let pic = document.getElementById('edit-pic').value.trim();
             const bio = document.getElementById('edit-bio').value.trim();
@@ -5049,32 +5184,74 @@
             }
 
             const updated = { ...loggedInUser, id: newId, name, pic, bio, whatsapp, email, showWhatsApp, hasWhatsApp, showEmail, location, showLocation };
-
-            const finish = () => {
-                loggedInUser = updated;
-                localStorage.setItem('currentUser', JSON.stringify(loggedInUser));
-                closeEdit();
-                updateNav();
-                syncUsers();
-                alert('✅ Profile updated!');
-            };
-
-            if (newId !== oldIdNorm) {
-                db.ref('users/' + newId).set(updated).then(() => {
-                    db.ref('users/' + oldId).remove().then(finish).catch(err => {
-                        console.error('Remove old user failed:', err);
-                        finish();
-                    });
-                }).catch(err => {
-                    console.error('Profile save failed:', err);
-                    alert('❌ প্রোফাইল আপডেট করতে পারিনি, আবার চেষ্টা করুন।');
-                });
-            } else {
-                db.ref('users/' + oldId).update({ name, pic, bio, whatsapp, email, showWhatsApp, hasWhatsApp, showEmail, location, showLocation }).then(finish).catch(err => {
-                    console.error('Profile save failed:', err);
-                    alert('❌ প্রোফাইল আপডেট করতে পারিনি, আবার চেষ্টা করুন।');
-                });
+            const saveButton = document.getElementById('edit-profile-save-button');
+            const status = document.getElementById('edit-profile-status');
+            if (saveButton) {
+                saveButton.disabled = true;
+                saveButton.textContent = 'Saving...';
             }
+            if (status) status.textContent = 'আপডেট সেভ হচ্ছে...';
+
+            const profileFields = {
+                name,
+                pic,
+                bio,
+                whatsapp,
+                email,
+                showWhatsApp,
+                hasWhatsApp,
+                showEmail,
+                location,
+                showLocation
+            };
+            loggedInUser = updated;
+            try {
+                localStorage.setItem('currentUser', JSON.stringify(loggedInUser));
+            } catch (error) {
+                console.error('Could not save the updated profile locally:', error);
+                if (status) status.textContent = 'এই ডিভাইসে প্রোফাইল সেভ করা যায়নি; সার্ভারে সেভের চেষ্টা চলছে।';
+            }
+            updateNav();
+            const userIndex = allUsers.findIndex(user => String(user.id).toLowerCase() === oldIdNorm);
+            if (userIndex >= 0) allUsers[userIndex] = { ...allUsers[userIndex], ...updated, id: oldId };
+            else allUsers.push({ ...updated, id: oldId });
+            renderLeaderboard(allUsers);
+            const pendingProfileSaved = setPendingProfileUpdate(oldId, profileFields);
+
+            let timeoutId;
+            try {
+                if (!isFirebaseConnected) {
+                    throw new Error('Firebase is not connected. Your changes are kept on this device; reconnect and save again.');
+                }
+                await Promise.race([
+                    db.ref('users/' + oldId).update(profileFields),
+                    new Promise((resolve, reject) => {
+                        timeoutId = setTimeout(
+                            () => reject(new Error('Profile save timed out. Check your internet connection and try again.')),
+                            15000
+                        );
+                    })
+                ]);
+                clearPendingProfileUpdate(oldId);
+                closeEdit();
+                alert('✅ Profile updated!');
+            } catch (error) {
+                console.error('Profile save failed:', error);
+                if (status) {
+                    const localStatus = pendingProfileSaved
+                        ? 'আপডেট এই ডিভাইসে রাখা হয়েছে।'
+                        : 'লোকাল সেভ ব্যর্থ হয়েছে।';
+                    status.textContent = error && error.message
+                        ? `${localStatus} সার্ভারে সেভ হয়নি। ${error.message}`
+                        : `${localStatus} সার্ভারে সেভ হয়নি। আবার চেষ্টা করুন।`;
+                }
+            } finally {
+                clearTimeout(timeoutId);
+                if (saveButton) {
+                    saveButton.disabled = false;
+                    saveButton.textContent = 'Update Profile';
+                }
+            };
         }
 
         // ============================================
@@ -5422,12 +5599,13 @@
                 typedChars: Number(document.getElementById('live-chars').textContent) || 0,
                 correctChars,
                 mistakes: sessionMistakes,
-                wpm: getAverageTypingWpm(),
+                wpm: getPeakTypingWpm(),
                 checkpoint: { ...scoreCheckpoint }
             };
         }
 
-        function getAverageTypingWpm() {
+        function getPeakTypingWpm() {
+            if (maxLiveWpm > 0) return maxLiveWpm;
             const elapsedMs = startTime ? Date.now() - startTime : 0;
             return elapsedMs >= 5000
                 ? Math.round((correctChars / 5) / (elapsedMs / 60000))
@@ -5457,6 +5635,7 @@
             lastWpmSampleCorrectChars = correctChars;
 
             const roundedWpm = Math.max(0, Math.round(liveWpm));
+            maxLiveWpm = Math.max(maxLiveWpm, roundedWpm);
             display.textContent = roundedWpm;
             return roundedWpm;
         }
@@ -5522,7 +5701,8 @@
             }
             const score = snapshot || getTypingSessionSnapshot();
             const typedDelta = Math.max(0, score.typedChars - score.checkpoint.typedChars);
-            const earned = Math.max(0, Math.floor(score.correctChars / 5) - Math.floor(score.checkpoint.correctChars / 5));
+            const earned = calculateTypingPoints(score.correctChars, score.mistakes) -
+                calculateTypingPoints(score.checkpoint.correctChars, score.checkpoint.mistakes);
             const mistakes = Math.max(0, score.mistakes - score.checkpoint.mistakes);
             const activeUserId = String(loggedInUser.id || resolveCurrentUserId()).trim();
             if (!activeUserId) {
@@ -5655,9 +5835,10 @@
                         ? {
                             ...oldRewardProgress,
                             dailyTypingDate: rewardDate.day,
-                            dailyTypingPoints: (oldRewardProgress.dailyTypingDate === rewardDate.day
-                                ? Math.max(0, Number(oldRewardProgress.dailyTypingPoints) || 0)
-                                : 0) + scoreEntry.earned
+                            dailyTypingPoints: Math.max(0,
+                                (oldRewardProgress.dailyTypingDate === rewardDate.day
+                                    ? Math.max(0, Number(oldRewardProgress.dailyTypingPoints) || 0)
+                                    : 0) + scoreEntry.earned)
                         }
                         : oldRewardProgress;
 
@@ -5666,8 +5847,8 @@
                         id: baseUser.id || scoreEntry.userId,
                         name: baseUser.name || (loggedInUser && loggedInUser.name ? loggedInUser.name : scoreEntry.userId),
                         password: baseUser.password || (loggedInUser && loggedInUser.password ? loggedInUser.password : ''),
-                        points: (Number(baseUser.points) || 0) + scoreEntry.earned,
-                        monthlyPoints: (previousMonth ? 0 : Number(baseUser.monthlyPoints) || 0) + scoreEntry.earned,
+                        points: Math.max(0, (Number(baseUser.points) || 0) + scoreEntry.earned),
+                        monthlyPoints: Math.max(0, (previousMonth ? 0 : Number(baseUser.monthlyPoints) || 0) + scoreEntry.earned),
                         monthlyPointsMonth: currentMonth,
                         loginRewardProgress,
                         mistakes: (Number(baseUser.mistakes) || 0) + scoreEntry.mistakes,
@@ -5749,6 +5930,7 @@
                     return;
                 }
                 if (loggedInUser) {
+                    syncPendingProfileUpdate(loggedInUser.id);
                     if (!isStarted) recoverSavedTypingDraft();
                     if (isStarted) saveTypingScore({ automatic: true });
                     processPendingTypingScores();
@@ -5861,7 +6043,8 @@
                         );
                         if (entry) {
                             const [userId, userData] = entry;
-                            loggedInUser = { ...userData, id: userId };
+                            const pendingProfile = getPendingProfileUpdate(userId);
+                            loggedInUser = { ...userData, ...(pendingProfile || {}), id: userId };
                             localStorage.setItem('currentUser', JSON.stringify(loggedInUser));
                             updateNav();
                             console.log('👤 Restored saved login:', loggedInUser.id);
