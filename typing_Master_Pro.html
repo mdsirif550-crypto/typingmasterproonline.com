@@ -1695,6 +1695,30 @@
             while (pts >= pointsForLevel(level + 1)) level++;
             return level;
         }
+        function getUserMonthlyPoints(user) {
+            const currentMonth = getCurrentMonthKey();
+            if (String(user.monthlyPointsMonth || '') !== currentMonth) return 0;
+            return Math.max(0, Number(user.monthlyPoints) || 0);
+        }
+        function compareLeaderboardUsers(a, b) {
+            const monthlyDifference = getUserMonthlyPoints(b) - getUserMonthlyPoints(a);
+            if (monthlyDifference !== 0) return monthlyDifference;
+
+            const pointsA = Math.max(0, Number(a.points) || 0);
+            const pointsB = Math.max(0, Number(b.points) || 0);
+            const levelDifference = calcLevel(pointsB) - calcLevel(pointsA);
+            if (levelDifference !== 0) return levelDifference;
+            if (pointsB !== pointsA) return pointsB - pointsA;
+
+            const bestWpmDifference = (Number(b.bestWpm) || 0) - (Number(a.bestWpm) || 0);
+            if (bestWpmDifference !== 0) return bestWpmDifference;
+
+            return String(a.name || a.id || '').localeCompare(
+                String(b.name || b.id || ''),
+                undefined,
+                { sensitivity: 'base', numeric: true }
+            ) || String(a.id || '').localeCompare(String(b.id || ''), undefined, { sensitivity: 'base', numeric: true });
+        }
 
         function calcLevelProgress(points) {
             const level = calcLevel(points);
@@ -2476,9 +2500,7 @@
         function updateBannerRotation() {
             const currentMonth = getCurrentMonthKey();
             const getMonthlyPoints = user => user.monthlyPointsMonth === currentMonth ? (user.monthlyPoints || 0) : 0;
-            const sorted = [...allUsers].sort((a, b) =>
-                getMonthlyPoints(b) - getMonthlyPoints(a) || (b.points || 0) - (a.points || 0)
-            ).slice(0, 10);
+            const sorted = [...allUsers].sort(compareLeaderboardUsers).slice(0, 10);
             renderMonthlyWinners(sorted.filter(user => getMonthlyPoints(user) > 0).slice(0, 3), getMonthlyPoints);
             
             if (sorted.length === 0) {
@@ -3332,11 +3354,7 @@
         }
 
         function getRank(userId) {
-            const sorted = [...allUsers].sort((a, b) => {
-                const ma = a.monthlyPoints || 0, mb = b.monthlyPoints || 0;
-                if (mb !== ma) return mb - ma;
-                return (b.points || 0) - (a.points || 0);
-            });
+            const sorted = [...allUsers].sort(compareLeaderboardUsers);
             const idx = sorted.findIndex(u => String(u.id).toLowerCase() === String(userId).toLowerCase());
             return idx === -1 ? null : idx + 1;
         }
@@ -3600,11 +3618,7 @@
                 tbody.innerHTML = '<tr class="leaderboard-loading-row"><td colspan="6" class="p-4 text-center">Could not load leaderboard. Please check your connection.</td></tr>';
                 return;
             }
-            const sorted = [...users].sort((a, b) => {
-                const ma = a.monthlyPoints || 0, mb = b.monthlyPoints || 0;
-                if (mb !== ma) return mb - ma;
-                return (b.points || 0) - (a.points || 0);
-            });
+            const sorted = [...users].sort(compareLeaderboardUsers);
             const top = sorted.slice(0, 10);
             if (top.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">No players yet</td></tr>';
@@ -3625,7 +3639,7 @@
                     <td class="typing-sprint-cell p-2 text-center" data-label="Typing speed" data-typing-sprint-user="${encodeURIComponent(u.id)}">${renderTypingSprint(u.id)}</td>
                     <td class="p-2 text-center" data-label="Level"><span class="lvl-badge">${calcLevel(u.points || 0)}</span></td>
                     <td class="p-2 text-center font-black" data-label="Total">${u.points || 0}</td>
-                    <td class="p-2 text-center text-blue-600 font-black" data-label="Monthly">${u.monthlyPoints || 0}</td>
+                    <td class="p-2 text-center text-blue-600 font-black" data-label="Monthly">${getUserMonthlyPoints(u)}</td>
                     <td class="p-2 text-center font-bold text-orange-600" data-label="Best WPM">${u.bestWpm || 0}</td>
                 </tr>`;
             }).join('');
@@ -3650,11 +3664,7 @@
             const registeredCount = document.getElementById('registered-users-total');
             if (registeredCount) registeredCount.textContent = String(allUsers.length);
             renderLiveVisitors();
-            const sorted = [...allUsers].sort((a, b) => {
-                const ma = a.monthlyPoints || 0, mb = b.monthlyPoints || 0;
-                if (mb !== ma) return mb - ma;
-                return (b.points || 0) - (a.points || 0);
-            });
+            const sorted = [...allUsers].sort(compareLeaderboardUsers);
             document.getElementById('all-users-body').innerHTML = sorted.map((u, i) => {
                 const isMe = loggedInUser && u.id === loggedInUser.id;
                 const rank = i + 1;
