@@ -3519,7 +3519,11 @@
                         visitor?.guestId ||
                         ('Guest-' + String(sessionId).replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase())
                     );
-                return '<div class="flex min-w-0 items-center rounded-lg border border-emerald-100 bg-white px-3 py-2"><div class="min-w-0"><div class="truncate text-xs font-black text-slate-800">' + name + '</div><div class="truncate text-[10px] font-bold text-slate-500">' + id + '</div></div></div>';
+                const typing = visitor?.typing === true;
+                const activity = typing
+                    ? '<span class="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-black text-emerald-800">Typing Now · ' + Math.max(0, Math.round(Number(visitor.wpm) || 0)) + ' WPM</span>'
+                    : '<span class="rounded-full bg-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600">Viewing</span>';
+                return '<div class="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-emerald-100 bg-white px-3 py-2"><div class="min-w-0"><div class="truncate text-xs font-black text-slate-800">' + name + '</div><div class="truncate text-[10px] font-bold text-slate-500">' + id + '</div></div>' + activity + '</div>';
             }).join('');
         }
 
