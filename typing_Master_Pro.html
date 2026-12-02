@@ -1648,6 +1648,7 @@
         let typingPresenceRef = null;
         let presenceHeartbeatTimer = null;
         let viewerPresenceRef = null;
+        let viewerPresenceHeartbeatTimer = null;
         let typingIdleTimer = null;
         let isTypingNow = false;
         let liveTypingSpeeds = Object.create(null);
@@ -3504,15 +3505,21 @@
                 return;
             }
             list.innerHTML = rows.map(([sessionId, visitor]) => {
-                const name = escapeViewerText(visitor?.displayName || ('Guest-' + String(sessionId).slice(-6).toUpperCase()));
-                const userId = visitor?.isRegistered && visitor?.userId
-                    ? '<span class="text-[10px] text-slate-500">ID: ' + escapeViewerText(visitor.userId) + '</span>'
-                    : '<span class="text-[10px] text-slate-500">Visitor</span>';
-                const typing = visitor?.typing === true;
-                const status = typing
-                    ? '<span class="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-black text-emerald-800">Typing Now · ' + Math.max(0, Math.round(Number(visitor.wpm) || 0)) + ' WPM</span>'
-                    : '<span class="rounded-full bg-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600">Viewing</span>';
-                return '<div class="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-emerald-100 bg-white px-3 py-2"><div class="min-w-0"><div class="truncate text-xs font-black text-slate-800">' + name + '</div>' + userId + '</div>' + status + '</div>';
+                const registeredUser = visitor?.isRegistered && visitor?.userId
+                    ? allUsers.find(user => String(user.id) === String(visitor.userId))
+                    : null;
+                const name = escapeViewerText(
+                    registeredUser?.name ||
+                    visitor?.displayName ||
+                    ('Guest-' + String(sessionId).replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase())
+                );
+                const id = visitor?.isRegistered && visitor?.userId
+                    ? escapeViewerText(visitor.userId)
+                    : escapeViewerText(
+                        visitor?.guestId ||
+                        ('Guest-' + String(sessionId).replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase())
+                    );
+                return '<div class="flex min-w-0 items-center rounded-lg border border-emerald-100 bg-white px-3 py-2"><div class="min-w-0"><div class="truncate text-xs font-black text-slate-800">' + name + '</div><div class="truncate text-[10px] font-bold text-slate-500">' + id + '</div></div></div>';
             }).join('');
         }
 
@@ -3531,23 +3538,80 @@
                     });
                 }).catch(err => console.error('Viewer presence update failed:', err));
             }, err => console.error('Viewer connection listener failed:', err));
+            if (!viewerPresenceHeartbeatTimer) {
+                // Presence heartbeats keep registered and guest sessions visible
+                // even if their typing status listener is idle.
+                viewerPresenceHeartbeatTimer = setInterval(() => {
+                    if (!isFirebaseConnected || !viewerPresenceRef) return;
+                    updateViewerPresence(isTypingNow, isTypingNow ? liveTypingSpeeds[loggedInUser?.id] || 0 : 0);
+                }, ONLINE_PRESENCE_HEARTBEAT_MS);
+            }
         }
 
         function listenViewerCount() {
-            // This shared presence feed includes both signed-in members and guests.
-            db.ref('online_viewers').on('value', snap => {
-                const viewers = snap.val() || {};
-                const visitorEntries = Object.entries(viewers);
+            let viewerSnapshot = {};
+            let memberSnapshot = {};
+            const refreshViewerCount = () => {
+                const now = Date.now() + serverTimeOffset;
+                const merged = {};
+
+                Object.entries(viewerSnapshot).forEach(([sessionId, viewer]) => {
+                    if (!viewer) return;
+                    const lastSeen = Number(viewer.lastSeen);
+                    if (!Number.isFinite(lastSeen) || now - lastSeen > ONLINE_PRESENCE_TIMEOUT_MS) return;
+                    merged[sessionId] = viewer;
+                });
+
+                Object.entries(memberSnapshot).forEach(([userId, member]) => {
+                    const connections = member && member.connections;
+                    if (!connections) return;
+                    const freshConnections = Object.values(connections).filter(connection => {
+                        if (!connection) return false;
+                        const lastSeen = Number(connection.lastSeen);
+                        return Number.isFinite(lastSeen) &&
+                            now - lastSeen >= -5000 &&
+                            now - lastSeen <= ONLINE_PRESENCE_TIMEOUT_MS;
+                    });
+                    if (!freshConnections.length) return;
+                    const isTyping = freshConnections.some(connection => connection.typing === true);
+                    const wpm = freshConnections.reduce((highest, connection) =>
+                        Math.max(highest, Number(connection.wpm) || 0), 0);
+                    const alreadyVisitor = Object.values(merged).some(visitor =>
+                        visitor.isRegistered === true && String(visitor.userId) === String(userId));
+                    if (!alreadyVisitor) {
+                        merged[`member-${userId}`] = {
+                            displayName: String(member.name || freshConnections[0].name || userId),
+                            userId: String(userId),
+                            isRegistered: true,
+                            typing: isTyping,
+                            wpm,
+                            connectedAt: Math.max(...freshConnections.map(connection => Number(connection.lastSeen) || 0)),
+                            lastSeen: Math.max(...freshConnections.map(connection => Number(connection.lastSeen) || 0))
+                        };
+                    }
+                });
+
+                const visitorEntries = Object.entries(merged);
                 const typingVisitors = visitorEntries.filter(([, visitor]) => visitor && visitor.typing === true);
                 document.getElementById('live-viewer-count').textContent = String(visitorEntries.length);
                 document.getElementById('live-typing-count').textContent = String(typingVisitors.length);
-                renderLiveVisitors(viewers);
+                renderLiveVisitors(merged);
+            };
+
+            setInterval(refreshViewerCount, ONLINE_PRESENCE_HEARTBEAT_MS);
+            db.ref('online_viewers').on('value', snap => {
+                viewerSnapshot = snap.val() || {};
+                refreshViewerCount();
             }, err => {
                 console.error('Viewer count listener failed:', err);
                 document.getElementById('live-viewer-count').textContent = '—';
                 document.getElementById('live-typing-count').textContent = '—';
                 renderLiveVisitors({});
             });
+            db.ref('online_users').on('value', snap => {
+                memberSnapshot = snap.val() || {};
+                refreshViewerCount();
+            }, err => console.error('Member viewer fallback listener failed:', err));
         }
 
         // ============================================
