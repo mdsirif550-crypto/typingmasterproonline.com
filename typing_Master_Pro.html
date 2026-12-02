@@ -216,6 +216,8 @@
         
         .stat-pill { background: white; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 11px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: inline-flex; align-items: center; gap: 4px; }
         .stat-pill .num { font-size: 16px; }
+        .typing-duration-pill select { max-width: 76px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 10px; font-weight: 900; cursor: pointer; }
+        .typing-duration-pill select:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
         
         .leader-img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0; }
         .zoomable-avatar { cursor: default; }
@@ -1059,6 +1061,13 @@
         <div id="practice-stats" class="bg-gradient-to-r from-red-50 to-red-100 mt-[-10px] p-3 rounded-b-2xl border border-red-200 flex flex-wrap items-center justify-between gap-2">
             <button onclick="resetTyping()" class="bg-black text-white px-4 py-1.5 rounded-lg font-bold text-[10px] hover:bg-red-600 transition">🔄 Reset</button>
             <div class="flex flex-wrap gap-2 font-bold text-[10px] uppercase text-slate-700">
+                <label class="stat-pill typing-duration-pill">⏳
+                    <select id="typing-duration-select" aria-label="Typing duration" onchange="setTypingDuration(this.value)">
+                        <option value="1">1 min</option>
+                        <option value="3">3 min</option>
+                        <option value="5" selected>5 min</option>
+                    </select>
+                </label>
                 <span class="stat-pill">⏱ <span id="timer-display" class="num text-red-600">05:00</span></span>
                 <span class="stat-pill">📝 <span id="live-chars" class="num text-blue-600">0</span></span>
                 <span class="stat-pill">❌ <span id="live-mistakes" class="num text-red-600">0</span></span>
@@ -1612,6 +1621,8 @@
         let typingLang = 'en';
         let currentLanguage = 'en';
         let isStarted = false, isPracticeReady = false, startTime = null, sessionMistakes = 0, correctChars = 0;
+        let liveWpm = 0, lastWpmSampleAt = null, lastWpmSampleCorrectChars = 0;
+        let selectedDurationMinutes = 5;
         let timeLeft = 300, timerInterval = null, isTimeOver = false;
         let helpListener = null;
         let helpListenerCallback = null;
@@ -3041,15 +3052,19 @@
             isPracticeReady = false;
             document.getElementById('practice-stage').classList.add('practice-locked');
             document.getElementById('start-typing-button').hidden = false;
+            document.getElementById('typing-duration-select').disabled = false;
+            document.getElementById('typing-duration-select').value = String(selectedDurationMinutes);
             isStarted = false;
             isTimeOver = false;
             startTime = null;
-            timeLeft = 300;
+            timeLeft = selectedDurationMinutes * 60;
             sessionMistakes = 0;
             correctChars = 0;
+            liveWpm = 0;
+            lastWpmSampleAt = null;
+            lastWpmSampleCorrectChars = 0;
             clearInterval(timerInterval);
-            document.getElementById('timer-display').textContent = '05:00';
-            document.getElementById('fullscreen-timer-display').textContent = '05:00';
+            updateTypingTimerDisplay();
             document.getElementById('live-chars').textContent = '0';
             document.getElementById('live-mistakes').textContent = '0';
             document.getElementById('live-accuracy').textContent = '0';
@@ -3072,16 +3087,18 @@
 
         function startTimer() {
             clearInterval(timerInterval);
-            timeLeft = 300;
+            timeLeft = selectedDurationMinutes * 60;
             isTimeOver = false;
             startTime = Date.now();
+            document.getElementById('typing-duration-select').disabled = true;
+            updateTypingTimerDisplay();
+            liveWpm = 0;
+            lastWpmSampleAt = null;
+            lastWpmSampleCorrectChars = 0;
             timerInterval = setInterval(() => {
+                if (isStarted && !isTimeOver) updateLiveWpm();
                 timeLeft--;
-                const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
-                const s = String(timeLeft % 60).padStart(2, '0');
-                const timerText = `${m}:${s}`;
-                document.getElementById('timer-display').textContent = timerText;
-                document.getElementById('fullscreen-timer-display').textContent = timerText;
+                updateTypingTimerDisplay();
                 if (timeLeft <= 0) {
                     clearInterval(timerInterval);
                     isTimeOver = true;
@@ -3093,7 +3110,7 @@
                     if (typingLang === 'en') {
                         timeUpNoticeSessionId = scoreSessionId;
                         timeUpNoticePoints = Math.floor(correctChars / 5);
-                        timeUpNoticeWpm = Number(document.getElementById('live-wpm').textContent) || 0;
+                        timeUpNoticeWpm = getAverageTypingWpm();
                         timeUpNoticeMistakes = sessionMistakes;
                         timeUpNoticeCharacters = Number(document.getElementById('live-chars').textContent) || 0;
                     }
@@ -3108,6 +3125,30 @@
                     }
                 }
             }, 1000);
+        }
+
+        function updateTypingTimerDisplay() {
+            const minutes = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+            const seconds = String(timeLeft % 60).padStart(2, '0');
+            const timerText = `${minutes}:${seconds}`;
+            document.getElementById('timer-display').textContent = timerText;
+            document.getElementById('fullscreen-timer-display').textContent = timerText;
+        }
+
+        function setTypingDuration(value) {
+            const minutes = Number(value);
+            if (![1, 3, 5].includes(minutes)) {
+                console.warn('Unsupported typing duration selected:', value);
+                document.getElementById('typing-duration-select').value = String(selectedDurationMinutes);
+                return;
+            }
+            if (isStarted) {
+                document.getElementById('typing-duration-select').value = String(selectedDurationMinutes);
+                return;
+            }
+            selectedDurationMinutes = minutes;
+            timeLeft = selectedDurationMinutes * 60;
+            updateTypingTimerDisplay();
         }
 
         function showTimeUpNotice(saveState) {
@@ -5300,9 +5341,43 @@
                 typedChars: Number(document.getElementById('live-chars').textContent) || 0,
                 correctChars,
                 mistakes: sessionMistakes,
-                wpm: parseInt(document.getElementById('live-wpm').textContent) || 0,
+                wpm: getAverageTypingWpm(),
                 checkpoint: { ...scoreCheckpoint }
             };
+        }
+
+        function getAverageTypingWpm() {
+            const elapsedMs = startTime ? Date.now() - startTime : 0;
+            return elapsedMs >= 5000
+                ? Math.round((correctChars / 5) / (elapsedMs / 60000))
+                : 0;
+        }
+
+        function updateLiveWpm(now = Date.now()) {
+            const display = document.getElementById('live-wpm');
+            if (lastWpmSampleAt === null) {
+                lastWpmSampleAt = now;
+                lastWpmSampleCorrectChars = correctChars;
+                display.textContent = '0';
+                return 0;
+            }
+
+            const elapsedMs = Math.max(1, now - lastWpmSampleAt);
+            if (elapsedMs < 250) {
+                return Math.max(0, Math.round(liveWpm));
+            }
+
+            const addedCorrectChars = Math.max(0, correctChars - lastWpmSampleCorrectChars);
+            const measuredWpm = addedCorrectChars * 12000 / elapsedMs;
+            const timeConstantMs = measuredWpm > liveWpm ? 2500 : 3500;
+            const response = 1 - Math.exp(-elapsedMs / timeConstantMs);
+            liveWpm += (measuredWpm - liveWpm) * response;
+            lastWpmSampleAt = now;
+            lastWpmSampleCorrectChars = correctChars;
+
+            const roundedWpm = Math.max(0, Math.round(liveWpm));
+            display.textContent = roundedWpm;
+            return roundedWpm;
         }
 
         function saveTypingDraft() {
@@ -5848,17 +5923,12 @@
                 }
                 updateFloatingBonusNotice();
                 previousTypedChars = typed;
-                const now = Date.now();
-                const elapsedMs = now - startTime;
-                const wpm = elapsedMs >= 5000
-                    ? Math.round((correctChars / 5) / (elapsedMs / 60000))
-                    : 0;
+                const wpm = updateLiveWpm();
                 setTypingStatus(true, wpm);
                 const accuracy = typed.length > 0 ? Math.max(0, Math.round((correctChars / typed.length) * 100)) : 0;
                 document.getElementById('live-chars').textContent = typed.length;
                 document.getElementById('live-mistakes').textContent = sessionMistakes;
                 document.getElementById('live-accuracy').textContent = accuracy;
-                document.getElementById('live-wpm').textContent = wpm;
                 if (typed.length > 0 && typed.length === displayChars.length) {
                     document.getElementById('submit-btn').classList.remove('hidden');
                 }
