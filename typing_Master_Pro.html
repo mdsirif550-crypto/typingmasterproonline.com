@@ -114,8 +114,8 @@
         .announcement-video-button:hover { background: #334155; }
         .announcement-video-caption { margin: 6px 2px 0; color: #fff; font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
         .banner-announcement { width: 100%; min-width: 0; padding: 0 4px; color: #422006; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; align-items: center; }
-        .banner-announcement h2 { grid-column: 1 / -1; margin: 0 0 2px; font-size: 13px; font-weight: 900; text-align: center; }
-        .banner-announcement p { margin: 1px 0; font-size: 9px; line-height: 1.25; font-weight: 700; text-align: center; }
+        .banner-announcement h2 { grid-column: 1 / -1; margin: 0 0 3px; font-size: 15px; line-height: 1.25; font-weight: 1000; text-align: center; }
+        .banner-announcement p { margin: 2px 0; font-size: 11px; line-height: 1.35; font-weight: 800; text-align: center; }
         .banner-announcement .announcement-highlight { color: #7c2d12; font-weight: 900; }
         .banner-website-glow {
             background: linear-gradient(90deg, #7c3aed, #db2777, #ea580c, #013815, #2563eb, #7c3aed);
@@ -137,7 +137,8 @@
         #banner.is-collapsed .banner-toggle-row { justify-content: center; }
         #banner.is-collapsed .banner-toggle-button { padding: 8px 14px; background: #fff; border-color: #facc15; color: #713f12; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12); }
         #banner.is-collapsed #banner-content { display: none; }
-        .banner-featured-user { min-height: 38px; }
+        #banner-featured-user { position: relative; min-height: 38px; }
+        #banner-content { position: relative; }
         .banner-monthly-winners { display: grid; width: 100%; max-width: 460px; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: center; align-items: stretch; gap: 6px 8px; padding: 8px 0 2px; margin: 0 auto; }
         .banner-winner-card { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; width: 100%; padding: 6px 8px; border: 1px solid rgba(180, 83, 9, 0.25); border-radius: 12px; background: rgba(255, 255, 255, 0.82); color: #0f172a; box-shadow: none; cursor: pointer; text-align: left; }
         .banner-winner-card:first-child { grid-column: 1 / -1; justify-self: center; width: min(78%, 320px); padding: 9px 12px; }
@@ -154,8 +155,8 @@
         .banner-winner-score { color: #1d4ed8; font-size: 8px; font-weight: 800; }
         @media (max-width: 640px) {
             .banner-announcement { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 6px; }
-            .banner-announcement h2 { font-size: 11px; }
-            .banner-announcement p { font-size: 8px; }
+            .banner-announcement h2 { font-size: 12px; }
+            .banner-announcement p { font-size: 10px; }
         }
         @media (max-width: 380px) {
             .banner-announcement { grid-template-columns: 1fr; }
@@ -241,6 +242,12 @@
         .live-typing-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; animation: pulse 1.5s infinite; }
         .live-logo { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 999px; background: #dc2626; color: white; font-size: 8px; font-weight: 900; letter-spacing: 0.06em; box-shadow: 0 2px 6px rgba(220, 38, 38, 0.3); }
         .live-logo-dot { width: 6px; height: 6px; border-radius: 50%; background: white; animation: pulse 1s infinite; }
+        .nav-jersey-reward { display: inline-flex; height: 36px; align-items: center; gap: 5px; margin-left: 2px; padding: 3px 7px 3px 4px; border: 1px solid rgba(250,204,21,.75); border-radius: 999px; background: linear-gradient(135deg, rgba(255,255,255,.96), rgba(254,249,195,.92)); box-shadow: 0 3px 10px rgba(250,204,21,.22); white-space: nowrap; cursor: zoom-in; }
+        .nav-jersey-reward img { width: 46px; height: 30px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(15,23,42,.22)); animation: nav-jersey-sway 4.2s ease-in-out infinite alternate; }
+        .nav-jersey-reward span { max-width: 84px; color: #713f12; font-size: 8px; font-weight: 1000; line-height: 1.05; text-align: left; }
+        @keyframes nav-jersey-sway { from { transform: translateX(-2px) rotateY(-7deg) rotateZ(-1deg); } to { transform: translateX(2px) rotateY(7deg) rotateZ(1deg); } }
+        @media (max-width: 700px) { .nav-jersey-reward { height: 32px; padding-right: 5px; } .nav-jersey-reward img { width: 40px; height: 26px; } .nav-jersey-reward span { max-width: 68px; font-size: 7px; } }
+        @media (prefers-reduced-motion: reduce) { .nav-jersey-reward img { animation: none; } }
         .lvl-badge { background: #1e293b; color: #facc15; padding: 1px 8px; border-radius: 999px; font-size: 9px; font-weight: 800; border: 1px solid #facc15; }
         .sprint-meter { display: flex; min-width: 94px; flex-direction: column; align-items: center; gap: 1px; }
         .sprint-track { position: relative; width: 76px; height: 20px; overflow: hidden; border: 1px solid #cbd5e1; border-radius: 999px; background: linear-gradient(90deg, #e2e8f0, #f8fafc); }
@@ -393,6 +400,14 @@
         .conjunct-table code { padding: 2px 5px; border-radius: 5px; background: #f1f5f9; color: #1e293b; font-weight: 800; white-space: nowrap; }
         #all-users-modal .all-users-modal-box { max-width: min(760px, calc(100vw - 32px)); }
         #preview-modal .modal-box { --profile-modal-offset: 0px; width: min(420px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: 6px; overflow-y: auto; overscroll-behavior: contain; transform: translateY(var(--profile-modal-offset)); }
+        #preview-modal { background: rgba(15,23,42,.96); backdrop-filter: none; }
+        #preview-modal .profile-close-button { position: fixed; z-index: 10020; top: 12px; right: 12px; width: 34px; height: 34px; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.9); border-radius: 50%; background: #ef4444; color: #fff; font-size: 22px; font-weight: 1000; line-height: 1; box-shadow: 0 4px 14px rgba(15,23,42,.35); cursor: pointer; }
+        #preview-modal .profile-close-button:hover { background: #dc2626; transform: scale(1.05); }
+        #preview-modal .profile-preview-content { position: relative; }
+        #preview-modal .profile-shirt-stage { position: absolute; z-index: 3; top: 112px; right: 54px; width: 92px; height: 58px; display: flex; align-items: center; justify-content: center; overflow: visible; pointer-events: none; }
+        #preview-modal .profile-shirt-showcase { display: block; z-index: 5; width: 92px; height: 58px; object-fit: contain; filter: drop-shadow(0 5px 9px rgba(15,23,42,.32)); opacity: 1; cursor: zoom-in; pointer-events: auto; transform-origin: 50% 0; animation: profile-shirt-sway 4.8s ease-in-out infinite alternate; }
+        @keyframes profile-shirt-sway { 0% { transform: translateX(-3px) rotateY(-8deg) rotateZ(-1deg); } 50% { transform: translateX(2px) rotateY(6deg) rotateZ(.6deg); } 100% { transform: translateX(-2px) rotateY(-5deg) rotateZ(-.4deg); } }
+        #preview-modal .profile-shirt-showcase.hidden { display: none; }
         #preview-modal .profile-preview-content { padding: 12px; }
         #preview-modal .profile-preview-content .profile-stats { gap: 3px; margin-top: 5px; }
         #preview-modal .profile-preview-content .profile-stat { min-height: 38px; padding: 3px 2px; border-radius: 7px; }
@@ -410,7 +425,7 @@
         #preview-modal .profile-actions button { min-width: 0; min-height: 34px; }
         #preview-modal .profile-actions #preview-message-button { max-width: none; }
         #preview-modal .profile-rank { margin-top: 5px; }
-        #preview-modal .profile-level-badge { align-self: start; margin-top: 4px; }
+        #preview-modal .profile-level-badge { position: relative; z-index: 20; align-self: start; margin-top: 4px; }
         #preview-modal .profile-section { margin-top: 8px; padding: 9px; border-radius: 16px; }
         #preview-modal #preview-contacts > * { padding: 5px 8px; border-radius: 8px; font-size: 9px; }
         @media (max-width: 360px) {
@@ -422,6 +437,8 @@
             #preview-modal .profile-preview-content .profile-stats { gap: 2px; }
             #preview-modal .profile-preview-content .profile-stat { min-height: 34px; padding: 2px 1px; }
             #preview-modal .profile-preview-content .profile-stat-value { font-size: 13px; }
+            #preview-modal .profile-shirt-stage { top: 96px; right: 38px; width: 82px; height: 50px; }
+            #preview-modal .profile-shirt-showcase { width: 82px; height: 50px; animation-duration: 5.8s; }
         }
         .level-milestones { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; margin-top: 10px; }
         .level-milestone { display: flex; min-width: 0; align-items: center; flex-direction: column; gap: 3px; color: rgba(255,255,255,.62); font-size: 7px; font-weight: 800; }
@@ -511,7 +528,7 @@
         #level-reward-confetti { position: fixed; inset: 0; z-index: 10002; overflow: hidden; pointer-events: none; }
         .level-flower { position: absolute; top: -40px; left: var(--flower-left); font-size: var(--flower-size); animation: flowerShower var(--flower-duration) ease-in forwards; }
         @keyframes flowerShower { to { transform: translate3d(var(--flower-drift), 110vh, 0) rotate(var(--flower-rotation)); opacity: .25; } }
-        @media(prefers-reduced-motion:reduce) { .level-reward-box.is-pending { animation:none; } .level-flower { animation-duration:1.2s; } }
+        @media(prefers-reduced-motion:reduce) { .level-reward-box.is-pending { animation:none; } .level-flower { animation-duration:1.2s; } #preview-modal .profile-shirt-showcase { animation:none; } }
         .modal-box h2 { font-size: 18px; font-weight: 900; margin-bottom: 16px; text-transform: uppercase; color: #0f172a; }
         
         .slim-input { width: 100%; padding: 10px 14px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 14px; font-weight: 600; outline: none; background: #f8fafc; }
@@ -1003,6 +1020,10 @@
                     <button onclick="logout()" class="text-red-500 font-bold text-[8px] uppercase">Exit</button>
                 </div>
                 <button id="nav-login" onclick="openAuth()" class="bg-blue-600 text-white px-4 py-1 rounded-lg font-bold text-[9px] uppercase">Login</button>
+                <button type="button" class="nav-jersey-reward" onclick="openImageViewer('typing-profile-shirt.png', 'Typing Jersey Reward')" aria-label="Type and get a free jersey">
+                    <img src="typing-profile-shirt.png" alt="Typing jersey reward">
+                    <span>TYPE AND GET<br>A FREE JERSEY</span>
+                </button>
                 <div id="admin-notifications" class="admin-notification-root">
                     <button id="admin-notification-button" type="button" onclick="toggleAdminNotifications()" aria-expanded="false" aria-controls="admin-notification-panel" aria-label="নোটিশ দেখুন" class="relative rounded-lg border border-slate-300 bg-white px-2 py-1 text-[9px] font-bold text-slate-700 hover:bg-slate-50">
                         <span aria-hidden="true">🔔</span> নোটিশ
@@ -1427,15 +1448,18 @@
     </div>
 
     <!-- Profile Preview Modal -->
-    <div id="preview-modal" class="modal-overlay">
+    <div id="preview-modal" class="modal-overlay" onclick="if(event.target===this) closePreview()">
         <div class="modal-box relative overflow-hidden">
-            <button onclick="closePreview()" class="profile-compact-button absolute right-3 top-3 font-bold text-slate-400 hover:text-red-500" aria-label="Close profile">×</button>
+            <button type="button" onclick="closePreview()" class="profile-close-button" aria-label="Close profile">×</button>
             <div class="profile-preview-content bg-gradient-to-br from-slate-900 to-blue-700 text-white rounded-3xl p-4">
             <div class="profile-position-controls">
                 <span class="profile-position-button rounded-full font-bold">Move profile</span>
                 <button type="button" onclick="moveProfileModal(-60)" class="profile-compact-button rounded-full bg-white/10 font-black text-white" aria-label="Move profile up">↑</button>
                 <button type="button" onclick="moveProfileModal(60)" class="profile-compact-button rounded-full bg-white/10 font-black text-white" aria-label="Move profile down">↓</button>
             </div>
+                <div class="profile-shirt-stage">
+                    <img id="preview-profile-shirt" class="profile-shirt-showcase" src="typing-profile-shirt.png" alt="TypingMaster Pro jersey" onclick="openImageViewer(this.src, 'TypingMaster Pro Jersey')">
+                </div>
                 <div class="profile-hero">
                     <div class="profile-identity">
                         <span class="rank-avatar-wrap"><img id="preview-avatar" class="profile-avatar rounded-full border-4 border-white object-cover" src=""><span id="preview-rank-decoration" class="rank-avatar-decoration hidden"></span></span>
@@ -1483,8 +1507,8 @@
                         </div>
                     </div>
                     <div class="certificate-map-stats">
-                        <div class="certificate-map-stat"><p id="preview-certificate-points" class="certificate-map-value text-amber-300">0%</p><p class="certificate-map-label">Daily Points Progress</p></div>
-                        <div class="certificate-map-stat"><p id="preview-certificate-chars" class="certificate-map-value">0%</p><p class="certificate-map-label">Correct Chars</p></div>
+                        <div class="certificate-map-stat"><p id="preview-certificate-points" class="certificate-map-value text-amber-300">0%</p><p class="certificate-map-label">Typing</p></div>
+                        <div class="certificate-map-stat"><p id="preview-certificate-chars" class="certificate-map-value">0%</p><p class="certificate-map-label">Points Earned</p></div>
                         <div class="certificate-map-stat"><p id="preview-certificate-correct" class="certificate-map-value text-emerald-300">0%</p><p class="certificate-map-label">Correct</p></div>
                         <div class="certificate-map-stat"><p id="preview-certificate-mistakes" class="certificate-map-value text-red-300">0%</p><p class="certificate-map-label">Wrong</p></div>
                     </div>
@@ -1508,7 +1532,7 @@
                     <p id="preview-progress-text" class="text-[11px] opacity-80 mt-2">Next level target information.</p>
                     <div id="preview-level-reward" class="level-reward-box" onclick="if(previewLevelRewardState&&previewLevelRewardState.pendingLevel)claimLevelReward()" onkeydown="if(previewLevelRewardState&&previewLevelRewardState.pendingLevel&&(event.key==='Enter'||event.key===' ')){event.preventDefault();claimLevelReward();}" aria-live="polite">
                         <span id="preview-level-reward-icon" class="level-reward-icon" aria-hidden="true">🔒</span>
-                        <div><p id="preview-level-reward-title" class="level-reward-title">🎁 Rewards start at Level 20</p><p id="preview-level-reward-text" class="level-reward-text">Reach Level 20 to open your first gift box. New rewards unlock every 10 levels.</p></div>
+                        <div><p id="preview-level-reward-title" class="level-reward-title">🎁 Rewards Start at Level 20</p><p id="preview-level-reward-text" class="level-reward-text">At Level 20, collect your jersey reward. New rewards unlock every 10 levels.</p></div>
                         <button id="preview-level-reward-help" type="button" class="level-reward-help hidden" onclick="event.stopPropagation();openLevelRewardHelp()">Send to Help Line</button>
                     </div>
                     <div id="preview-login-rewards" class="login-reward-grid" aria-label="Login rewards">
@@ -2371,7 +2395,11 @@
 
         function updatePreviewLevelRewards(points, level, userId) {
             const isOwnProfile = Boolean(loggedInUser && loggedInUser.id &&
-                String(loggedInUser.id) === String(userId));
+                String(loggedInUser.id).toLowerCase() === String(userId).toLowerCase());
+            const shirtStage = document.querySelector('#preview-modal .profile-shirt-stage');
+            const shirt = document.getElementById('preview-profile-shirt');
+            if (shirtStage) shirtStage.classList.toggle('hidden', !isOwnProfile);
+            if (shirt) shirt.classList.toggle('hidden', !isOwnProfile);
             document.querySelectorAll('#preview-level-milestones .level-milestone').forEach(milestone => {
                 const target = Number(milestone.dataset.milestone);
                 const complete = level >= target;
@@ -2398,8 +2426,8 @@
             helpButton.classList.toggle('hidden', Boolean(pendingLevel) || !previewLevelRewardState.claimedLevel);
             if (pendingLevel) {
                 rewardIcon.textContent = '🎁';
-                document.getElementById('preview-level-reward-title').textContent = `🎉 Level ${pendingLevel} reward is ready!`;
-                document.getElementById('preview-level-reward-text').textContent = 'Click here to open your gift box!';
+                document.getElementById('preview-level-reward-title').textContent = `🎉 Level ${pendingLevel} Reward Ready!`;
+                document.getElementById('preview-level-reward-text').textContent = 'Collect your jersey reward at Level 20!';
             } else if (previewLevelRewardState.claimedLevel) {
                 rewardIcon.textContent = '🎉';
                 document.getElementById('preview-level-reward-title').textContent = `Congratulations! Level ${previewLevelRewardState.claimedLevel} reward opened`;
@@ -2407,13 +2435,13 @@
                     'Rewards start at Level 20. The next gift box unlocks every 10 levels.';
             } else {
                 rewardIcon.textContent = '🔒';
-                document.getElementById('preview-level-reward-title').textContent = '🎁 Rewards start at Level 20';
+                document.getElementById('preview-level-reward-title').textContent = '🎁 Rewards Start at Level 20';
                 document.getElementById('preview-level-reward-text').textContent =
-                    'Reach Level 20 to open your first gift box. New rewards unlock at Levels 30, 40, and beyond.';
+                    'At Level 20, collect your jersey reward. New rewards unlock at Levels 30, 40, and beyond.';
             }
             rewardBox.setAttribute('aria-label', pendingLevel
                 ? `Level ${pendingLevel} reward is ready. Click to open the gift box.`
-                : `Rewards start at level 20. ${previewLevelRewardState.claimedLevel ? `Level ${previewLevelRewardState.claimedLevel} reward opened.` : 'Reach level 20 to open the first gift box.'}`);
+                : `Rewards start at Level 20. ${previewLevelRewardState.claimedLevel ? `Level ${previewLevelRewardState.claimedLevel} reward opened.` : 'At Level 20, collect your jersey reward.'}`);
         }
 
         function updateTypingCertificate(user) {
@@ -2426,14 +2454,14 @@
             let mistakes = Math.max(
                 0,
                 Number(certificate.accuracyMistakes) || 0,
-                Number(certificate.mistakes) || 0,
-                Number(user.mistakes) || 0
+                Number(certificate.mistakes) || 0
             );
-            if (totalChars === 0 && mistakes > 0) {
-                totalChars = mistakes;
-                correctChars = 0;
+            if (Number.isFinite(Number(certificate.latestAccuracyAttempts))) {
+                attempts = Math.max(0, Number(certificate.latestAccuracyAttempts) || 0);
+                mistakes = Math.max(0, Number(certificate.latestAccuracyMistakes) || 0);
+                totalChars = Math.max(0, Number(certificate.latestTotalChars) || 0);
+                correctChars = Math.max(0, Number(certificate.latestCorrectChars) || 0);
             }
-            if (attempts === 0 && mistakes > 0) attempts = mistakes;
             const accuracy = attempts > 0
                 ? Math.max(0, Math.round(((attempts - mistakes) / attempts) * 100))
                 : 0;
@@ -2450,8 +2478,8 @@
                 : (totalChars > 0
                     ? Math.max(0, Math.min(100, Math.round((correctChars / totalChars) * 100)))
                     : 0);
-            document.getElementById('preview-certificate-points').textContent = `${pointsProgress}%`;
-            document.getElementById('preview-certificate-chars').textContent = `${correctCharsPercent}%`;
+            document.getElementById('preview-certificate-points').textContent = `${correctCharsPercent}%`;
+            document.getElementById('preview-certificate-chars').textContent = `${pointsProgress}%`;
             document.getElementById('preview-certificate-correct').textContent = `${correctPercent}%`;
             document.getElementById('preview-certificate-mistakes').textContent = `${wrongPercent}%`;
             document.getElementById('preview-certificate-accuracy').textContent = `${accuracy}%`;
@@ -2494,11 +2522,11 @@
             const points = Number(document.getElementById('preview-points').textContent) || 0;
             updatePreviewLevelRewards(points, calcLevel(points), currentProfileUserId);
             document.getElementById('preview-level-reward-title').textContent =
-                `🎉 Congratulations! You opened the Level ${claimedLevel} gift box!`;
+                `🎉 Congratulations! You collected the Level ${claimedLevel} jersey reward!`;
             document.getElementById('preview-level-reward-text').textContent =
                 previewLevelRewardState.pendingLevel
-                    ? `Your next gift box at Level ${previewLevelRewardState.pendingLevel} is ready. Click to open it!`
-                    : `Rewards start at Level 20. Your next gift box unlocks at Level ${claimedLevel + 10}.`;
+                    ? `Your next jersey reward at Level ${previewLevelRewardState.pendingLevel} is ready. Collect it!`
+                    : `Rewards start at Level 20. Your next jersey reward unlocks at Level ${claimedLevel + 10}.`;
             rewardBox.setAttribute('aria-label', `Congratulations! Level ${claimedLevel} gift box opened.`);
             showerLevelUpFlowers();
         }
@@ -5989,6 +6017,10 @@
                 correctDelta: Math.max(0, (Number(score.correctChars) || 0) - (Number(score.checkpoint.correctChars) || 0)),
                 accuracyAttemptsDelta: Math.max(0, (Number(score.accuracyAttempts) || 0) - (Number(score.checkpoint.accuracyAttempts) || 0)),
                 accuracyMistakesDelta: Math.max(0, (Number(score.accuracyMistakes) || 0) - (Number(score.checkpoint.accuracyMistakes) || 0)),
+                latestTotalChars: Math.max(0, Number(score.typedChars) || 0),
+                latestCorrectChars: Math.max(0, Number(score.correctChars) || 0),
+                latestAccuracyAttempts: Math.max(0, Number(score.accuracyAttempts) || 0),
+                latestAccuracyMistakes: Math.max(0, Number(score.accuracyMistakes) || 0),
                 wpm: score.wpm,
                 final,
                 createdAt: Date.now()
@@ -6112,26 +6144,20 @@
                     const oldCertificate = baseUser.typingCertificate && typeof baseUser.typingCertificate === 'object'
                         ? baseUser.typingCertificate
                         : {};
-                    const alreadyMigratedHistoricalMistakes = oldCertificate.historicalMistakesMigrated === true;
-                    const historicalMistakes = alreadyMigratedHistoricalMistakes
-                        ? 0
-                        : Math.max(0, Number(baseUser.mistakes) || 0);
-                    const hasRecordedCertificate = Object.keys(oldCertificate).length > 0;
-                    const legacyTotalChars = !hasRecordedCertificate
-                        ? historicalMistakes
-                        : (Number(oldCertificate.totalChars) || 0);
-                    const legacyAttempts = !hasRecordedCertificate
-                        ? historicalMistakes
-                        : (Number(oldCertificate.accuracyAttempts) || 0);
+                    const legacyTotalChars = Number(oldCertificate.totalChars) || 0;
+                    const legacyAttempts = Number(oldCertificate.accuracyAttempts) || 0;
                     const typingCertificate = {
                         totalChars: legacyTotalChars + (Number(scoreEntry.typedDelta) || 0),
                         correctChars: (Number(oldCertificate.correctChars) || 0) + (Number(scoreEntry.correctDelta) || 0),
                         mistakes: (Number(oldCertificate.mistakes) || 0) + (Number(scoreEntry.accuracyMistakesDelta) || 0),
                         accuracyAttempts: legacyAttempts + (Number(scoreEntry.accuracyAttemptsDelta) || 0),
                         accuracyMistakes: (Number(oldCertificate.accuracyMistakes) || 0) +
-                            historicalMistakes +
                             (Number(scoreEntry.accuracyMistakesDelta) || 0),
                         bestWpm: Math.max(Number(oldCertificate.bestWpm) || 0, Number(scoreEntry.wpm) || 0),
+                        latestTotalChars: Number(scoreEntry.latestTotalChars) || 0,
+                        latestCorrectChars: Number(scoreEntry.latestCorrectChars) || 0,
+                        latestAccuracyAttempts: Number(scoreEntry.latestAccuracyAttempts) || 0,
+                        latestAccuracyMistakes: Number(scoreEntry.latestAccuracyMistakes) || 0,
                         historicalMistakesMigrated: true
                     };
 
@@ -6362,7 +6388,14 @@
 
             // Typing input
             document.addEventListener('keydown', event => {
-                if (event.key === 'Escape') closeImageViewer();
+                if (event.key === 'Escape') {
+                    if (document.getElementById('preview-modal').classList.contains('active')) {
+                        closePreview();
+                        event.preventDefault();
+                        return;
+                    }
+                    closeImageViewer();
+                }
                 if (event.key === 'Escape' && document.getElementById('conjunct-notice-modal').classList.contains('active')) {
                     closeConjunctNotice();
                 }
