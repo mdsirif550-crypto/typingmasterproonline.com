@@ -2117,6 +2117,10 @@
 
         function claimDailyLoginReward(claimButtonOverride = null) {
             if (!loggedInUser || !loggedInUser.id || !db || !serverTimeOffsetReady) return;
+            if (currentProfileUserId && String(currentProfileUserId) !== String(loggedInUser.id)) {
+                alert('শুধু নিজের রিওয়ার্ড Claim করতে পারবেন।');
+                return;
+            }
             const userId = String(loggedInUser.id);
             const { day, month } = getLoginRewardDateKeys();
             const claimButton = claimButtonOverride || document.getElementById('preview-daily-claim');
@@ -2219,6 +2223,10 @@
 
         function commitPeriodicLoginReward(type) {
             if (!loggedInUser || !loggedInUser.id || !db) return;
+            if (currentProfileUserId && String(currentProfileUserId) !== String(loggedInUser.id)) {
+                alert('শুধু নিজের রিওয়ার্ড Claim করতে পারবেন।');
+                return;
+            }
             const userId = String(loggedInUser.id);
             const button = document.getElementById(type === 'weekly'
                 ? 'preview-weekly-claim'
@@ -2326,20 +2334,24 @@
         }
 
         function updatePreviewLevelRewards(points, level, userId) {
+            const isOwnProfile = Boolean(loggedInUser && loggedInUser.id &&
+                String(loggedInUser.id) === String(userId));
             document.querySelectorAll('#preview-level-milestones .level-milestone').forEach(milestone => {
                 const target = Number(milestone.dataset.milestone);
                 const complete = level >= target;
                 milestone.classList.toggle('is-complete', complete);
                 milestone.setAttribute('aria-label', `Level ${target} ${complete ? 'achieved' : 'not yet achieved'}`);
             });
-            previewLevelRewardState = getLevelRewardState(userId, level);
+            previewLevelRewardState = isOwnProfile
+                ? getLevelRewardState(userId, level)
+                : { pendingLevels: [], pendingLevel: 0, claimedLevel: 0 };
             const rewardBox = document.getElementById('preview-level-reward');
             const helpButton = document.getElementById('preview-level-reward-help');
             const rewardIcon = document.getElementById('preview-level-reward-icon');
             const pendingLevel = previewLevelRewardState.pendingLevel;
             rewardBox.classList.toggle('is-pending', pendingLevel > 0);
             rewardBox.classList.toggle('is-claimed', !pendingLevel && previewLevelRewardState.claimedLevel > 0);
-            if (pendingLevel) {
+            if (pendingLevel && isOwnProfile) {
                 rewardBox.setAttribute('role', 'button');
                 rewardBox.tabIndex = 0;
             } else {
@@ -2381,6 +2393,12 @@
         }
 
         function claimLevelReward() {
+            if (!loggedInUser || !loggedInUser.id ||
+                !currentProfileUserId ||
+                String(loggedInUser.id) !== String(currentProfileUserId)) {
+                alert('শুধু নিজের গিফট বক্স খুলতে পারবেন।');
+                return;
+            }
             if (!previewLevelRewardState || !previewLevelRewardState.pendingLevel || !currentProfileUserId) return;
             const claimedLevel = previewLevelRewardState.pendingLevel;
             previewLevelRewardState.claimedLevel = claimedLevel;
