@@ -462,6 +462,10 @@
         .login-reward-track { display: flex; justify-content: center; gap: 2px; margin-top: 5px; }
         .login-reward-track span { width: 5px; height: 5px; border: 1px solid rgba(255,255,255,.5); border-radius: 50%; }
         .login-reward-track span.is-done { border-color: #4ade80; background: #22c55e; }
+        #preview-badge { color: #1e293b !important; background: linear-gradient(145deg, #fde047, #facc15) !important; border-color: #eab308 !important; box-shadow: 0 4px 0 #a16207, 0 8px 18px rgba(250,204,21,.35); text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+        .login-claim-3d { position: relative; min-height: 34px; border: 1px solid rgba(255,255,255,.7) !important; border-radius: 10px !important; background: linear-gradient(145deg, #fde047, #facc15 58%, #eab308) !important; color: #422006 !important; font-weight: 1000 !important; box-shadow: 0 5px 0 #a16207, 0 9px 15px rgba(250,204,21,.28), inset 0 1px 1px rgba(255,255,255,.85) !important; text-shadow: 0 1px 0 rgba(255,255,255,.65); transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; }
+        .login-claim-3d:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 6px 0 #a16207, 0 12px 18px rgba(250,204,21,.35), inset 0 1px 1px rgba(255,255,255,.9) !important; }
+        .login-claim-3d:active { transform: translateY(4px); box-shadow: 0 1px 0 #a16207, 0 3px 7px rgba(250,204,21,.2), inset 0 2px 4px rgba(161,98,7,.18) !important; }
         #floating-bonus-notice { position: fixed; top: max(42px, env(safe-area-inset-top)); left: 50%; z-index: 9000; display: flex; width: min(220px, calc(100vw - 16px)); min-height: 38px; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid rgba(250,204,21,.58); border-radius: 11px; background: rgba(15,23,42,.96); color: #fff; box-shadow: 0 5px 18px rgba(15,23,42,.2); opacity: 0; pointer-events: none; transform: translate(-50%, -8px); transition: opacity .2s ease, transform .2s ease; cursor: pointer; }
         #floating-bonus-notice.is-visible { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
         #floating-bonus-notice.is-sparkling { animation: floatingBonusSparkle 1.1s ease-in-out infinite; }
@@ -1475,20 +1479,22 @@
                         <div id="preview-daily-reward" class="login-reward-card">
                             <p class="login-reward-title">Daily · 1,000 pts earned</p><p class="login-reward-points">+500 pts</p>
                             <p id="preview-daily-status" class="login-reward-status">Earn 1,000 typing pts</p>
-                            <button id="preview-daily-claim" type="button" class="hidden mt-1.5 w-full rounded-lg bg-yellow-400 px-2 py-1.5 text-[9px] font-black text-slate-900 hover:bg-yellow-300" onclick="claimDailyLoginReward()">Claim 500 pts</button>
+                            <button id="preview-daily-claim" type="button" class="login-claim-3d hidden mt-1.5 w-full px-2 py-1.5 text-[9px]" onclick="claimDailyLoginReward()">Claim 500 pts</button>
                         </div>
                         <div id="preview-weekly-reward" class="login-reward-card">
                             <p class="login-reward-title">Weekly · 7 days</p><p class="login-reward-points">+1,000 pts</p>
                             <div id="preview-weekly-track" class="login-reward-track" aria-hidden="true"></div>
                             <p id="preview-weekly-status" class="login-reward-status">0 / 7 login days</p>
+                            <button id="preview-weekly-claim" type="button" class="login-claim-3d hidden mt-1.5 w-full px-2 py-1.5 text-[9px]" onclick="claimWeeklyLoginReward()">Claim 1,000 pts</button>
                         </div>
                         <div id="preview-monthly-reward" class="login-reward-card">
                             <p class="login-reward-title">Monthly · 25 days</p><p class="login-reward-points">+3,000 pts</p>
                             <div class="mt-1 h-1 rounded-full bg-white/20"><div id="preview-monthly-bar" class="h-full rounded-full bg-emerald-400" style="width:0%"></div></div>
                             <p id="preview-monthly-status" class="login-reward-status">0 / 25 login days</p>
+                            <button id="preview-monthly-claim" type="button" class="login-claim-3d hidden mt-1.5 w-full px-2 py-1.5 text-[9px]" onclick="claimMonthlyLoginReward()">Claim 3,000 pts</button>
                         </div>
                     </div>
-                    <p id="preview-login-reward-note" class="mt-2 text-[9px] leading-relaxed text-white/70">Daily bonus is awarded at first login each day. Missing a day resets the 7-day weekly task.</p>
+                    <p id="preview-login-reward-note" class="mt-2 text-[9px] leading-relaxed text-white/70">All bonuses are added only after their Claim button is pressed. Missing a day resets the 7-day weekly task.</p>
                 </div>
                 <div class="profile-section bg-white/10 border border-white/15">
                     <p class="text-[10px] uppercase tracking-[0.3em] text-white/70 mb-2">Bio</p>
@@ -1543,7 +1549,7 @@
         const pendingProfileSyncs = new Set();
         let scoreSessionId = null;
         let scoreSessionSequence = 0;
-        let scoreCheckpoint = { typedChars: 0, correctChars: 0, mistakes: 0 };
+        let scoreCheckpoint = { typedChars: 0, correctChars: 0, mistakes: 0, typoMistakes: 0 };
         db.ref('.info/serverTimeOffset').on('value', snap => {
             const offset = snap.val();
             if (typeof offset !== 'number') return;
@@ -1660,6 +1666,7 @@
         let currentLanguage = 'en';
         let isStarted = false, isPracticeReady = false, startTime = null, sessionMistakes = 0, correctChars = 0;
         let sessionAccuracyAttempts = 0, sessionAccuracyMistakes = 0;
+        let sessionTypoMistakes = 0;
         let liveWpm = 0, maxLiveWpm = 0, lastWpmSampleAt = null, lastWpmSampleCorrectChars = 0;
         let selectedDurationMinutes = null;
         let timeLeft = 0, timerInterval = null, isTimeOver = false;
@@ -1721,11 +1728,16 @@
         let timeUpNoticeCharacters = 0;
         let timeUpNoticeCorrectGroups = 0;
         let timeUpNoticeAccuracy = 0;
+        let timeUpNoticeLanguage = 'en';
+        let timeUpNoticeTypoMistakes = 0;
 
-        function calculateTypingPoints(correctChars, mistakes) {
-            const correctPointGroups = Math.floor(Math.max(0, Number(correctChars) || 0) / 5);
+        function calculateTypingPoints(correctChars, mistakes, language = typingLang) {
+            const correctPointGroups = Math.floor(Math.max(0, Number(correctChars) || 0) / 2);
             const mistakeCount = Math.max(0, Number(mistakes) || 0);
-            return Math.max(0, (correctPointGroups * 2) - mistakeCount);
+            if (language === 'bn') {
+                return Math.max(0, (Number(correctChars) || 0) - mistakeCount);
+            }
+            return Math.max(0, correctPointGroups - mistakeCount);
         }
 
         // ============================================
@@ -1825,15 +1837,7 @@
             state.dailyLoginDay = day;
             let bonus = 0;
             if (!state.weeklyLoginDays.includes(day)) state.weeklyLoginDays.push(day);
-            if (state.weeklyLoginDays.length >= 7 && state.weeklyBonusWeek !== week) {
-                state.weeklyBonusWeek = week;
-                bonus += 1000;
-            }
             if (!state.monthlyLoginDays.includes(day)) state.monthlyLoginDays.push(day);
-            if (state.monthlyLoginDays.length >= 25 && state.monthlyBonusMonth !== month) {
-                state.monthlyBonusMonth = month;
-                bonus += 3000;
-            }
             const oldMonth = /^\d{4}-\d{2}$/.test(user.monthlyPointsMonth || '') ? user.monthlyPointsMonth : '';
             return {
                 ...user,
@@ -1893,6 +1897,10 @@
                 : 0;
             const weeklyComplete = progress.weeklyBonusWeek === week;
             const monthlyComplete = progress.monthlyBonusMonth === month;
+            const canClaimWeekly = String(user.id) === String(loggedInUser && loggedInUser.id) &&
+                weeklyDays >= 7 && !weeklyComplete;
+            const canClaimMonthly = String(user.id) === String(loggedInUser && loggedInUser.id) &&
+                monthlyDays >= 25 && !monthlyComplete;
             document.getElementById('preview-daily-reward').classList.toggle('is-complete', dailyClaimed);
             document.getElementById('preview-daily-status').textContent = dailyClaimed
                 ? '✓ Claimed today'
@@ -1902,9 +1910,11 @@
             document.getElementById('preview-weekly-reward').classList.toggle('is-complete', weeklyComplete);
             document.getElementById('preview-weekly-status').textContent =
                 weeklyComplete ? '✓ Weekly bonus earned' : `${weeklyDays} / 7 login days`;
+            document.getElementById('preview-weekly-claim').classList.toggle('hidden', !canClaimWeekly);
             document.getElementById('preview-monthly-reward').classList.toggle('is-complete', monthlyComplete);
             document.getElementById('preview-monthly-status').textContent =
                 monthlyComplete ? '✓ Monthly bonus earned' : `${monthlyDays} / 25 login days`;
+            document.getElementById('preview-monthly-claim').classList.toggle('hidden', !canClaimMonthly);
             document.getElementById('preview-monthly-bar').style.width = `${Math.min(100, monthlyDays / 25 * 100)}%`;
             const weeklyTrack = document.getElementById('preview-weekly-track');
             weeklyTrack.replaceChildren(...Array.from({ length: 7 }, (_, index) => {
@@ -1928,7 +1938,11 @@
 
         function getFloatingBonusStatus() {
             if (!loggedInUser || !loggedInUser.id) {
-                const estimatedPoints = calculateTypingPoints(correctChars, sessionMistakes);
+                const estimatedPoints = calculateTypingPoints(
+                    correctChars,
+                    sessionTypoMistakes,
+                    typingLang
+                );
                 return {
                     guest: true,
                     estimatedPoints,
@@ -1950,8 +1964,11 @@
                 })
                 .reduce((total, entry) => total + Math.max(0, Number(entry.earned) || 0), 0);
             const liveSessionPoints = isStarted && startTime
-                ? calculateTypingPoints(correctChars, sessionMistakes) -
-                    calculateTypingPoints(scoreCheckpoint.correctChars, scoreCheckpoint.mistakes)
+                ? typingLang === 'bn'
+                    ? calculateTypingPoints(correctChars, sessionTypoMistakes, 'bn') -
+                        calculateTypingPoints(scoreCheckpoint.correctChars, scoreCheckpoint.typoMistakes || 0, 'bn')
+                    : calculateTypingPoints(correctChars, sessionTypoMistakes, 'en') -
+                        calculateTypingPoints(scoreCheckpoint.correctChars, scoreCheckpoint.typoMistakes || 0, 'en')
                 : 0;
             const totalEarned = earned + pendingQueuePoints + liveSessionPoints;
             const claimed = progress.dailyBonusClaimedDay === day;
@@ -2198,6 +2215,78 @@
                     updateFloatingBonusNotice();
                 }
             });
+        }
+
+        function commitPeriodicLoginReward(type) {
+            if (!loggedInUser || !loggedInUser.id || !db) return;
+            const userId = String(loggedInUser.id);
+            const button = document.getElementById(type === 'weekly'
+                ? 'preview-weekly-claim'
+                : 'preview-monthly-claim');
+            if (!button) return;
+            const originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = 'Saving…';
+            const { week, month } = getLoginRewardDateKeys();
+            db.ref('users/' + userId).transaction(user => {
+                if (!user || typeof user !== 'object') return;
+                const progress = user.loginRewardProgress && typeof user.loginRewardProgress === 'object'
+                    ? user.loginRewardProgress
+                    : {};
+                let reward = 0;
+                let nextProgress = progress;
+                if (type === 'weekly') {
+                    if (progress.weeklyLoginWeek !== week ||
+                        !Array.isArray(progress.weeklyLoginDays) ||
+                        progress.weeklyLoginDays.length < 7 ||
+                        progress.weeklyBonusWeek === week) return;
+                    reward = 1000;
+                    nextProgress = { ...progress, weeklyBonusWeek: week };
+                } else {
+                    if (progress.monthlyLoginMonth !== month ||
+                        !Array.isArray(progress.monthlyLoginDays) ||
+                        progress.monthlyLoginDays.length < 25 ||
+                        progress.monthlyBonusMonth === month) return;
+                    reward = 3000;
+                    nextProgress = { ...progress, monthlyBonusMonth: month };
+                }
+                const oldMonth = /^\d{4}-\d{2}$/.test(user.monthlyPointsMonth || '') ? user.monthlyPointsMonth : '';
+                return {
+                    ...user,
+                    points: (Number(user.points) || 0) + reward,
+                    monthlyPoints: (oldMonth === month ? Number(user.monthlyPoints) || 0 : 0) + reward,
+                    monthlyPointsMonth: month,
+                    loginRewardProgress: nextProgress
+                };
+            }, (error, committed, snapshot) => {
+                button.disabled = false;
+                button.textContent = originalText;
+                if (error) {
+                    console.error(`Could not claim the ${type} login reward:`, error);
+                    return;
+                }
+                if (!committed || !snapshot || !snapshot.val()) return;
+                const savedUser = { ...snapshot.val(), id: userId };
+                Object.assign(loggedInUser, savedUser);
+                try {
+                    localStorage.setItem('currentUser', JSON.stringify(loggedInUser));
+                } catch (storageError) {
+                    console.error(`Could not save the ${type} reward claim locally:`, storageError);
+                }
+                const userIndex = allUsers.findIndex(user => String(user.id) === userId);
+                if (userIndex >= 0) allUsers[userIndex] = { ...allUsers[userIndex], ...savedUser };
+                updateNav();
+                renderLeaderboard(allUsers);
+                refreshOpenProfileLevel(savedUser);
+            });
+        }
+
+        function claimWeeklyLoginReward() {
+            commitPeriodicLoginReward('weekly');
+        }
+
+        function claimMonthlyLoginReward() {
+            commitPeriodicLoginReward('monthly');
         }
 
         function getLevelRewardState(userId, level) {
@@ -3003,12 +3092,7 @@
         }
 
         function normalizeTypingText(text) {
-            const normalized = text.normalize('NFC');
-            return typingLang === 'bn'
-                ? normalized
-                    .replace(/([\u09BF\u09C7\u09C8])([\u0985-\u09B9\u09DC-\u09DF])/g, '$2$1')
-                    .replace(/([\u09BF\u09C7\u09C8])\1+/g, '$1')
-                : normalized;
+            return text.normalize('NFC');
         }
 
         function updateConjunctNoticeVisibility() {
@@ -3056,7 +3140,7 @@
             const repeat = typingLang === 'bn' ? 20 : 28;
             const full = (text + ' ').repeat(repeat).trim();
             
-            const chars = splitGraphemes(full);
+            const chars = splitGraphemes(normalizeTypingText(full));
             let html = `<div class="text-right text-xs text-slate-400 font-bold uppercase mb-1">
                 ${displayLesson ? displayLesson.isCustom ? '✏️ Custom Text' : displayLesson.language === 'bn' ? '📖 বাংলা' : '📖 English' : (typingLang === 'bn' ? '📖 বাংলা' : '📖 English')}
             </div>`;
@@ -3109,7 +3193,7 @@
             }
             scoreSessionId = createTypingScoreSessionId();
             scoreSessionSequence = 0;
-            scoreCheckpoint = { typedChars: 0, correctChars: 0, mistakes: 0 };
+            scoreCheckpoint = { typedChars: 0, correctChars: 0, mistakes: 0, typoMistakes: 0 };
             if (options.advanceLesson && !isCustomMode) {
                 const nextLessonId = getNextLessonId();
                 if (nextLessonId) {
@@ -3133,6 +3217,7 @@
             sessionMistakes = 0;
             sessionAccuracyAttempts = 0;
             sessionAccuracyMistakes = 0;
+            sessionTypoMistakes = 0;
             correctChars = 0;
             liveWpm = 0;
             maxLiveWpm = 0;
@@ -3205,26 +3290,30 @@
                     setTypingStatus(false);
                     document.getElementById('typing-input').disabled = true;
                     document.getElementById('submit-btn').classList.remove('hidden');
+                    timeUpNoticeSessionId = scoreSessionId;
+                    timeUpNoticeLanguage = typingLang;
+                    timeUpNoticeTypoMistakes = sessionTypoMistakes;
+                    timeUpNoticeMistakes = sessionTypoMistakes;
+                    timeUpNoticePoints = calculateTypingPoints(
+                        correctChars,
+                        sessionTypoMistakes,
+                        typingLang
+                    );
+                    timeUpNoticeWpm = getPeakTypingWpm();
+                    timeUpNoticeCharacters = Number(document.getElementById('live-chars').textContent) || 0;
                     if (typingLang === 'en') {
-                        timeUpNoticeSessionId = scoreSessionId;
-                        timeUpNoticePoints = calculateTypingPoints(correctChars, sessionMistakes);
-                        timeUpNoticeWpm = getPeakTypingWpm();
-                        timeUpNoticeMistakes = sessionMistakes;
-                        timeUpNoticeCharacters = Number(document.getElementById('live-chars').textContent) || 0;
-                        timeUpNoticeCorrectGroups = Math.floor(Math.max(0, correctChars) / 5);
-                        timeUpNoticeAccuracy = sessionAccuracyAttempts > 0
-                            ? Math.max(0, Math.round(((sessionAccuracyAttempts - sessionAccuracyMistakes) / sessionAccuracyAttempts) * 100))
-                            : 0;
+                        timeUpNoticeCorrectGroups = Math.floor(Math.max(0, correctChars) / 2);
                     }
+                    timeUpNoticeAccuracy = sessionAccuracyAttempts > 0
+                        ? Math.max(0, Math.round(((sessionAccuracyAttempts - sessionAccuracyMistakes) / sessionAccuracyAttempts) * 100))
+                        : 0;
                     saveTypingScore({ final: true, automatic: true });
                     resetTyping({ preserveDraft: true, advanceLesson: true });
-                    if (typingLang === 'en') {
-                        const hasPendingSessionScore = loggedInUser &&
-                            readPendingTypingScores(loggedInUser.id).some(entry => entry.sessionId === timeUpNoticeSessionId);
-                        showTimeUpNotice(!loggedInUser
-                            ? 'login-required'
-                            : !hasPendingSessionScore ? 'saved' : isFirebaseConnected ? 'saving' : 'offline');
-                    }
+                    const hasPendingSessionScore = loggedInUser &&
+                        readPendingTypingScores(loggedInUser.id).some(entry => entry.sessionId === timeUpNoticeSessionId);
+                    showTimeUpNotice(!loggedInUser
+                        ? 'login-required'
+                        : !hasPendingSessionScore ? 'saved' : isFirebaseConnected ? 'saving' : 'offline');
                 }
             }, 1000);
         }
@@ -3267,16 +3356,25 @@
             document.getElementById('time-up-mistakes').textContent = timeUpNoticeMistakes;
             document.getElementById('time-up-accuracy').textContent = `${timeUpNoticeAccuracy}%`;
             document.getElementById('time-up-points').textContent = timeUpNoticePoints;
-            const grossPoints = timeUpNoticeCorrectGroups * 2;
-            const mistakeText = timeUpNoticeMistakes > 0
-                ? `${timeUpNoticeMistakes}টি ভুলের কারণে ${timeUpNoticeMistakes} পয়েন্ট`
-                : 'কোনো ভুল নেই';
-            document.getElementById('time-up-score-breakdown').textContent =
-                `আপনার সর্বোচ্চ WPM: ${timeUpNoticeWpm}। ` +
-                `নিখুঁততা: ${timeUpNoticeAccuracy}%। ` +
-                `আপনি মোট পয়েন্ট পেয়েছেন ${grossPoints}${timeUpNoticeMistakes > 0 ?
-                    `, ${mistakeText} মাইনাস হয়ে ${timeUpNoticePoints} পয়েন্ট জমা হবে আপনার অ্যাকাউন্টে।` :
-                    ', কোনো ভুল নেই; মোট ' + timeUpNoticePoints + ' পয়েন্ট জমা হবে আপনার অ্যাকাউন্টে।'}`;
+            if (timeUpNoticeLanguage === 'bn') {
+                document.getElementById('time-up-score-breakdown').textContent =
+                    `আপনার সর্বোচ্চ WPM: ${timeUpNoticeWpm}। ` +
+                    `নিখুঁততা: ${timeUpNoticeAccuracy}%। ` +
+                    `${timeUpNoticeCharacters}টি টাইপ করা অক্ষরের মধ্যে প্রতিটি সঠিক অক্ষরের জন্য ১ পয়েন্ট এবং ` +
+                    `${timeUpNoticeTypoMistakes}টি মোট ভুল টাইপ ইভেন্টের জন্য প্রতিটি ১ পয়েন্ট মাইনাস করে ` +
+                    `মোট ${timeUpNoticePoints} পয়েন্ট পেয়েছেন।`;
+            } else {
+                const grossPoints = timeUpNoticeCorrectGroups;
+                const mistakeText = timeUpNoticeMistakes > 0
+                    ? `${timeUpNoticeMistakes}টি ভুলের কারণে ${timeUpNoticeMistakes} পয়েন্ট`
+                    : 'কোনো ভুল নেই';
+                document.getElementById('time-up-score-breakdown').textContent =
+                    `আপনার সর্বোচ্চ WPM: ${timeUpNoticeWpm}। ` +
+                    `নিখুঁততা: ${timeUpNoticeAccuracy}%। ` +
+                    `আপনি মোট পয়েন্ট পেয়েছেন ${grossPoints}${timeUpNoticeMistakes > 0 ?
+                        `, ${mistakeText} মাইনাস হয়ে ${timeUpNoticePoints} পয়েন্ট জমা হবে আপনার অ্যাকাউন্টে।` :
+                        ', কোনো ভুল নেই; মোট ' + timeUpNoticePoints + ' পয়েন্ট জমা হবে আপনার অ্যাকাউন্টে।'}`;
+            }
             const saveMessage = saveState === 'saved'
                 ? 'আপনার পয়েন্ট সেভ হয়েছে।'
                 : saveState === 'login-required'
@@ -5602,9 +5700,11 @@
             return {
                 sessionId: scoreSessionId || (scoreSessionId = createTypingScoreSessionId()),
                 sequence: scoreSessionSequence,
+                language: typingLang,
                 typedChars: Number(document.getElementById('live-chars').textContent) || 0,
                 correctChars,
                 mistakes: sessionMistakes,
+                typoMistakes: sessionTypoMistakes,
                 wpm: getPeakTypingWpm(),
                 checkpoint: { ...scoreCheckpoint }
             };
@@ -5707,9 +5807,17 @@
             }
             const score = snapshot || getTypingSessionSnapshot();
             const typedDelta = Math.max(0, score.typedChars - score.checkpoint.typedChars);
-            const earned = calculateTypingPoints(score.correctChars, score.mistakes) -
-                calculateTypingPoints(score.checkpoint.correctChars, score.checkpoint.mistakes);
-            const mistakes = Math.max(0, score.mistakes - score.checkpoint.mistakes);
+            const scoreLanguage = score.language || typingLang;
+            const earned = scoreLanguage === 'bn'
+                ? calculateTypingPoints(score.correctChars, score.typoMistakes || 0, scoreLanguage) -
+                    calculateTypingPoints(
+                        score.checkpoint.correctChars,
+                        score.checkpoint.typoMistakes || 0,
+                        scoreLanguage
+                    )
+                : calculateTypingPoints(score.correctChars, score.typoMistakes || 0, scoreLanguage) -
+                    calculateTypingPoints(score.checkpoint.correctChars, score.checkpoint.typoMistakes || 0, scoreLanguage);
+            const mistakes = Math.max(0, (score.typoMistakes || 0) - (score.checkpoint.typoMistakes || 0));
             const activeUserId = String(loggedInUser.id || resolveCurrentUserId()).trim();
             if (!activeUserId) {
                 if (!automatic) openAuth();
@@ -5750,7 +5858,12 @@
             if (!writePendingTypingScores(activeUserId, queue)) return;
 
             if (score.sessionId === scoreSessionId) {
-                scoreCheckpoint = { typedChars: score.typedChars, correctChars: score.correctChars, mistakes: score.mistakes };
+                scoreCheckpoint = {
+                    typedChars: score.typedChars,
+                    correctChars: score.correctChars,
+                    mistakes: score.mistakes,
+                    typoMistakes: score.typoMistakes || 0
+                };
                 scoreSessionSequence = score.sequence + 1;
                 saveTypingDraft();
             }
@@ -6091,6 +6204,7 @@
             let typingScrollPosition = null;
             let manualTypingScroll = false;
             let manualTypingScrollTimeout = null;
+            let isTypingComposing = false;
             const allowManualTypingScroll = () => {
                 manualTypingScroll = true;
                 clearTimeout(manualTypingScrollTimeout);
@@ -6100,6 +6214,12 @@
             };
             typingInput.addEventListener('pointerdown', () => {
                 typingScrollPosition = { x: window.scrollX, y: window.scrollY };
+            });
+            typingInput.addEventListener('compositionstart', () => {
+                isTypingComposing = true;
+            });
+            typingInput.addEventListener('compositionend', () => {
+                isTypingComposing = false;
             });
             typingInput.addEventListener('focus', () => {
                 if (!typingScrollPosition) {
@@ -6162,8 +6282,19 @@
                     startTimer();
                 }
                 const typed = splitGraphemes(normalizeTypingText(this.value));
+                if (isTypingComposing) {
+                    previousTypedChars = typed;
+                    return;
+                }
+                sessionMistakes = 0;
+                for (let i = 0; i < typed.length; i++) {
+                    if (typed[i] !== normalizeTypingText(displayChars[i]?.textContent || '')) {
+                        sessionMistakes++;
+                    }
+                }
                 let commonPrefix = 0;
-                while (commonPrefix < previousTypedChars.length && commonPrefix < typed.length &&
+                while (commonPrefix < previousTypedChars.length &&
+                    commonPrefix < typed.length &&
                     previousTypedChars[commonPrefix] === typed[commonPrefix]) {
                     commonPrefix++;
                 }
@@ -6174,23 +6305,19 @@
                     typed[typed.length - 1 - commonSuffix]) {
                     commonSuffix++;
                 }
-
                 const changedTypedEnd = typed.length - commonSuffix;
                 for (let i = commonPrefix; i < changedTypedEnd; i++) {
                     sessionAccuracyAttempts++;
                     if (typed[i] !== normalizeTypingText(displayChars[i]?.textContent || '')) {
                         sessionAccuracyMistakes++;
+                        sessionTypoMistakes++;
                     }
                 }
-
-                sessionMistakes = sessionAccuracyMistakes;
                 correctChars = 0;
-                for (let i = commonPrefix; i < Math.min(displayChars.length, Math.max(previousTypedChars.length, typed.length) + 1); i++) {
+                for (let i = 0; i < displayChars.length; i++) {
                     const span = displayChars[i];
                     const actual = typed[i];
-                    if (typingLang === 'bn') {
-                        span.className = 'char';
-                    } else if (i === typed.length) {
+                    if (i === typed.length) {
                         span.className = 'char current';
                     } else if (actual == null) {
                         span.className = 'char';
@@ -6213,7 +6340,7 @@
                     ? Math.max(0, Math.round(((sessionAccuracyAttempts - sessionAccuracyMistakes) / sessionAccuracyAttempts) * 100))
                     : 0;
                 document.getElementById('live-chars').textContent = typed.length;
-                document.getElementById('live-mistakes').textContent = sessionMistakes;
+                document.getElementById('live-mistakes').textContent = sessionTypoMistakes;
                 document.getElementById('live-accuracy').textContent = accuracy;
                 if (typed.length > 0 && typed.length === displayChars.length) {
                     document.getElementById('submit-btn').classList.remove('hidden');
