@@ -495,8 +495,11 @@
         .certificate-map-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
         .certificate-map-stat { min-height: 28px; padding: 4px 5px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.08); }
         .certificate-map-stat:last-child { grid-column: 1 / -1; }
+        .certificate-map-stat.certificate-best-stat { min-height: 38px; padding: 5px 7px; }
         .certificate-map-value { color: #fff; font-size: 10px; font-weight: 1000; line-height: 1.1; }
         .certificate-map-label { margin-top: 1px; color: rgba(255,255,255,.68); font-size: 6px; font-weight: 900; }
+        .certificate-best-stat .certificate-map-value { font-size: 10px; line-height: 1.2; white-space: normal; }
+        .certificate-best-stat .certificate-map-label { margin-top: 3px; color: #bae6fd; font-size: 8px; line-height: 1.2; }
         @media (max-width: 390px) { .typing-certificate-map { grid-template-columns: 74px minmax(0, 1fr); gap: 5px; } .certificate-ring { width: 68px; height: 68px; } .certificate-ring-value { font-size: 16px; } }
         #preview-badge { color: #1e293b !important; background: linear-gradient(145deg, #fde047, #facc15) !important; border-color: #eab308 !important; box-shadow: 0 4px 0 #a16207, 0 8px 18px rgba(250,204,21,.35); text-shadow: 0 1px 0 rgba(255,255,255,.7); }
         .login-claim-3d { position: relative; min-height: 34px; overflow: hidden; border: 1px solid #fef08a !important; border-radius: 10px !important; background: linear-gradient(135deg, #fde047, #facc15 55%, #f59e0b) !important; color: #422006 !important; font-weight: 1000 !important; box-shadow: 0 0 7px rgba(250,204,21,.55), 0 0 18px rgba(245,158,11,.28) !important; text-shadow: 0 1px 0 rgba(255,255,255,.65); transition: filter .15s ease, box-shadow .15s ease; animation: claimButtonSparkle 1.35s ease-in-out infinite alternate; }
@@ -1512,6 +1515,7 @@
                         <div class="certificate-map-stat"><p id="preview-certificate-chars" class="certificate-map-value">0%</p><p class="certificate-map-label">Points Progress</p></div>
                         <div class="certificate-map-stat"><p id="preview-certificate-correct" class="certificate-map-value text-emerald-300">0%</p><p class="certificate-map-label">Correct</p></div>
                         <div class="certificate-map-stat"><p id="preview-certificate-mistakes" class="certificate-map-value text-red-300">0%</p><p class="certificate-map-label">Deducted</p></div>
+                        <div class="certificate-map-stat certificate-best-stat" style="grid-column:1/-1"><p id="preview-certificate-best" class="certificate-map-value text-sky-300">0% • No record yet</p><p class="certificate-map-label">Highest Accuracy & Duration</p></div>
                     </div>
                 </div>
                 <div class="profile-section bg-white/10 border border-white/20">
@@ -2468,17 +2472,31 @@
                 : (totalChars > 0
                     ? Math.max(0, Math.min(100, Math.round((correctChars / totalChars) * 100)))
                     : 0);
+            const typingPercent = accuracy;
             const wrongPercent = 100 - accuracy;
             const correctPercent = accuracy;
             document.getElementById('preview-certificate-ring').style.setProperty('--certificate-progress', `${accuracy * 3.6}deg`);
             document.getElementById('preview-certificate-ring').setAttribute('aria-label', `Typing accuracy ${accuracy}%. ${wrongPercent}% deducted for mistakes.`);
-            const pointsProgress = Math.max(0, Math.min(100,
-                Math.round((Math.max(0, Number(user.points) || 0) / 1000) * 100)));
-            document.getElementById('preview-certificate-points').textContent = `${accuracy}%`;
+            const pointsProgress = calcLevelProgress(Math.max(0, Number(user.points) || 0));
+            document.getElementById('preview-certificate-points').textContent = `${typingPercent}%`;
             document.getElementById('preview-certificate-chars').textContent = `${pointsProgress}%`;
             document.getElementById('preview-certificate-correct').textContent = `${correctPercent}%`;
             document.getElementById('preview-certificate-mistakes').textContent = `${wrongPercent}%`;
             document.getElementById('preview-certificate-accuracy').textContent = `${accuracy}%`;
+            const bestAccuracy = Math.max(0, Math.min(100,
+                Number(certificate.bestAccuracy) || accuracy));
+            const bestDurationSeconds = Math.max(0, Number(certificate.bestAccuracyDurationSeconds) || 0);
+            const bestDurationMinutes = Math.floor(bestDurationSeconds / 60);
+            const bestDurationRemainSeconds = bestDurationSeconds % 60;
+            const durationText = bestDurationSeconds > 0
+                ? `${bestDurationMinutes > 0 ? `${bestDurationMinutes}m ` : ''}${bestDurationRemainSeconds}s`
+                : 'No duration recorded';
+            const bestAt = Number(certificate.bestAccuracyAt) || 0;
+            const dateText = bestAt > 0
+                ? new Date(bestAt).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                : 'No date yet';
+            document.getElementById('preview-certificate-best').textContent =
+                `${bestAccuracy}% • ${durationText} • ${dateText}`;
         }
 
         function refreshOpenProfileLevel(user) {
@@ -5863,6 +5881,7 @@
         }
 
         function getTypingSessionSnapshot() {
+            const elapsedMs = startTime ? Math.max(0, Date.now() - startTime) : 0;
             return {
                 sessionId: scoreSessionId || (scoreSessionId = createTypingScoreSessionId()),
                 sequence: scoreSessionSequence,
@@ -5873,6 +5892,7 @@
                 typoMistakes: sessionTypoMistakes,
                 accuracyAttempts: sessionAccuracyAttempts,
                 accuracyMistakes: sessionAccuracyMistakes,
+                durationSeconds: Math.max(0, Math.round(elapsedMs / 1000)),
                 wpm: getPeakTypingWpm(),
                 checkpoint: { ...scoreCheckpoint }
             };
@@ -6018,6 +6038,7 @@
                 latestCorrectChars: Math.max(0, Number(score.correctChars) || 0),
                 latestAccuracyAttempts: Math.max(0, Number(score.accuracyAttempts) || 0),
                 latestAccuracyMistakes: Math.max(0, Number(score.accuracyMistakes) || 0),
+                durationSeconds: Math.max(0, Number(score.durationSeconds) || 0),
                 wpm: score.wpm,
                 final,
                 createdAt: Date.now()
@@ -6143,6 +6164,24 @@
                         : {};
                     const legacyTotalChars = Number(oldCertificate.totalChars) || 0;
                     const legacyAttempts = Number(oldCertificate.accuracyAttempts) || 0;
+                    const latestAttempts = Number(scoreEntry.latestAccuracyAttempts) || 0;
+                    const latestMistakes = Number(scoreEntry.latestAccuracyMistakes) || 0;
+                    const latestAccuracy = latestAttempts > 0
+                        ? Math.max(0, Math.min(100, Math.round(((latestAttempts - latestMistakes) / latestAttempts) * 100)))
+                        : 0;
+                    const previousBestAccuracy = Math.max(
+                        0,
+                        Math.min(100, Number(oldCertificate.bestAccuracy) || latestAccuracy)
+                    );
+                    const isNewBest = latestAccuracy > previousBestAccuracy ||
+                        (latestAccuracy === previousBestAccuracy && !oldCertificate.bestAccuracy);
+                    const bestAccuracy = Math.max(previousBestAccuracy, latestAccuracy);
+                    const bestAccuracyAt = isNewBest
+                        ? (Number(scoreEntry.createdAt) || Date.now())
+                        : (Number(oldCertificate.bestAccuracyAt) || 0);
+                    const bestAccuracyDurationSeconds = isNewBest
+                        ? Math.max(0, Number(scoreEntry.durationSeconds) || 0)
+                        : Math.max(0, Number(oldCertificate.bestAccuracyDurationSeconds) || 0);
                     const typingCertificate = {
                         totalChars: legacyTotalChars + (Number(scoreEntry.typedDelta) || 0),
                         correctChars: (Number(oldCertificate.correctChars) || 0) + (Number(scoreEntry.correctDelta) || 0),
@@ -6151,6 +6190,9 @@
                         accuracyMistakes: (Number(oldCertificate.accuracyMistakes) || 0) +
                             (Number(scoreEntry.accuracyMistakesDelta) || 0),
                         bestWpm: Math.max(Number(oldCertificate.bestWpm) || 0, Number(scoreEntry.wpm) || 0),
+                        bestAccuracy,
+                        bestAccuracyAt,
+                        bestAccuracyDurationSeconds,
                         latestTotalChars: Number(scoreEntry.latestTotalChars) || 0,
                         latestCorrectChars: Number(scoreEntry.latestCorrectChars) || 0,
                         latestAccuracyAttempts: Number(scoreEntry.latestAccuracyAttempts) || 0,
