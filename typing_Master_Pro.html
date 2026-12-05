@@ -2495,8 +2495,14 @@
             const dateText = bestAt > 0
                 ? new Date(bestAt).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
                 : 'No date yet';
+            const achievedPoints = Math.max(0,
+                Number(certificate.bestAccuracyPoints) ||
+                Number(certificate.accuracyPoints) ||
+                0);
+            const achievedWpm = Math.max(0,
+                Number(certificate.bestAccuracyWpm) || 0);
             document.getElementById('preview-certificate-best').textContent =
-                `${bestAccuracy}% • ${durationText} • ${dateText}`;
+                `${bestAccuracy}% • ${durationText} • ${achievedPoints} pts • ${achievedWpm} WPM`;
         }
 
         function refreshOpenProfileLevel(user) {
@@ -6182,6 +6188,12 @@
                     const bestAccuracyDurationSeconds = isNewBest
                         ? Math.max(0, Number(scoreEntry.durationSeconds) || 0)
                         : Math.max(0, Number(oldCertificate.bestAccuracyDurationSeconds) || 0);
+                    const bestAccuracyPoints = isNewBest
+                        ? Math.max(0, Number(scoreEntry.earned) || 0)
+                        : Math.max(0, Number(oldCertificate.bestAccuracyPoints) || 0);
+                    const bestAccuracyWpm = isNewBest
+                        ? Math.max(0, Number(scoreEntry.wpm) || 0)
+                        : Math.max(0, Number(oldCertificate.bestAccuracyWpm) || 0);
                     const typingCertificate = {
                         totalChars: legacyTotalChars + (Number(scoreEntry.typedDelta) || 0),
                         correctChars: (Number(oldCertificate.correctChars) || 0) + (Number(scoreEntry.correctDelta) || 0),
@@ -6193,6 +6205,8 @@
                         bestAccuracy,
                         bestAccuracyAt,
                         bestAccuracyDurationSeconds,
+                        bestAccuracyPoints,
+                        bestAccuracyWpm,
                         latestTotalChars: Number(scoreEntry.latestTotalChars) || 0,
                         latestCorrectChars: Number(scoreEntry.latestCorrectChars) || 0,
                         latestAccuracyAttempts: Number(scoreEntry.latestAccuracyAttempts) || 0,
