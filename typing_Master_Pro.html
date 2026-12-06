@@ -1138,8 +1138,6 @@
                 </label>
                 <span class="stat-pill">⏱ <span id="timer-display" class="num text-red-600">--:--</span></span>
                 <span class="stat-pill">📝 <span id="live-chars" class="num text-blue-600">0</span></span>
-                <span class="stat-pill">❌ <span id="live-mistakes" class="num text-red-600">0</span></span>
-                <span class="stat-pill">🎯 <span id="live-accuracy" class="num text-rose-600">0</span>%</span>
                 <span class="stat-pill">⚡ <span id="live-wpm" class="num text-orange-600">0</span> WPM</span>
             </div>
             <span id="score-save-status" class="text-[10px] font-bold text-slate-600" role="status" aria-live="polite"></span>
@@ -1511,10 +1509,10 @@
                         </div>
                     </div>
                     <div class="certificate-map-stats">
-                        <div class="certificate-map-stat"><p id="preview-certificate-points" class="certificate-map-value text-amber-300">0%</p><p class="certificate-map-label">Typing %</p></div>
+                        <div class="certificate-map-stat"><p id="preview-certificate-points" class="certificate-map-value text-amber-300">0m</p><p class="certificate-map-label">Total Typing Time</p></div>
                         <div class="certificate-map-stat"><p id="preview-certificate-chars" class="certificate-map-value">0%</p><p class="certificate-map-label">Points Progress</p></div>
                         <div class="certificate-map-stat"><p id="preview-certificate-correct" class="certificate-map-value text-emerald-300">0%</p><p class="certificate-map-label">Correct</p></div>
-                        <div class="certificate-map-stat"><p id="preview-certificate-mistakes" class="certificate-map-value text-red-300">0%</p><p class="certificate-map-label">Deducted</p></div>
+                        <div class="certificate-map-stat"><p id="preview-certificate-mistakes" class="certificate-map-value text-red-300">0%</p><p class="certificate-map-label">Mistakes</p></div>
                         <div class="certificate-map-stat certificate-best-stat" style="grid-column:1/-1"><p id="preview-certificate-best" class="certificate-map-value text-sky-300">0% • No record yet</p><p class="certificate-map-label">Highest Accuracy & Duration</p></div>
                     </div>
                 </div>
@@ -1614,7 +1612,7 @@
         const pendingProfileSyncs = new Set();
         let scoreSessionId = null;
         let scoreSessionSequence = 0;
-        let scoreCheckpoint = { typedChars: 0, correctChars: 0, mistakes: 0, typoMistakes: 0, accuracyAttempts: 0, accuracyMistakes: 0 };
+        let scoreCheckpoint = { typedChars: 0, correctChars: 0, mistakes: 0, typoMistakes: 0, accuracyAttempts: 0, accuracyMistakes: 0, durationSeconds: 0 };
         db.ref('.info/serverTimeOffset').on('value', snap => {
             const offset = snap.val();
             if (typeof offset !== 'number') return;
@@ -2472,16 +2470,27 @@
                 : (totalChars > 0
                     ? Math.max(0, Math.min(100, Math.round((correctChars / totalChars) * 100)))
                     : 0);
-            const typingPercent = accuracy;
-            const wrongPercent = 100 - accuracy;
+            const totalTypingDurationSeconds = Math.max(0, Number(certificate.totalTypingDurationSeconds) || 0);
+            const totalTypingMinutes = Math.floor(totalTypingDurationSeconds / 60);
+            const totalTypingRemainSeconds = totalTypingDurationSeconds % 60;
+            const totalTypingTime = totalTypingMinutes > 0
+                ? `${totalTypingMinutes}m ${totalTypingRemainSeconds}s`
+                : `${totalTypingRemainSeconds}s`;
+            const profileMistakes = Math.max(0, Number(user.mistakes) || mistakes);
+            const profilePoints = Math.max(0, Number(user.points) || 0);
+            const mistakeBase = profilePoints + profileMistakes;
+            const wrongPercent = mistakeBase > 0
+                ? Math.max(0, Math.min(100, Math.round((profileMistakes / mistakeBase) * 100)))
+                : 0;
             const correctPercent = accuracy;
             document.getElementById('preview-certificate-ring').style.setProperty('--certificate-progress', `${accuracy * 3.6}deg`);
-            document.getElementById('preview-certificate-ring').setAttribute('aria-label', `Typing accuracy ${accuracy}%. ${wrongPercent}% deducted for mistakes.`);
+            document.getElementById('preview-certificate-ring').setAttribute('aria-label', `Typing accuracy ${accuracy}%. Total mistakes ${profileMistakes}.`);
             const pointsProgress = calcLevelProgress(Math.max(0, Number(user.points) || 0));
-            document.getElementById('preview-certificate-points').textContent = `${typingPercent}%`;
+            document.getElementById('preview-certificate-points').textContent = totalTypingTime;
             document.getElementById('preview-certificate-chars').textContent = `${pointsProgress}%`;
             document.getElementById('preview-certificate-correct').textContent = `${correctPercent}%`;
-            document.getElementById('preview-certificate-mistakes').textContent = `${wrongPercent}%`;
+            document.getElementById('preview-certificate-mistakes').textContent =
+                `${profileMistakes} (${wrongPercent}%)`;
             document.getElementById('preview-certificate-accuracy').textContent = `${accuracy}%`;
             const bestAccuracy = Math.max(0, Math.min(100,
                 Number(certificate.bestAccuracy) || accuracy));
@@ -3338,7 +3347,7 @@
             }
             scoreSessionId = createTypingScoreSessionId();
             scoreSessionSequence = 0;
-            scoreCheckpoint = { typedChars: 0, correctChars: 0, mistakes: 0, typoMistakes: 0, accuracyAttempts: 0, accuracyMistakes: 0 };
+            scoreCheckpoint = { typedChars: 0, correctChars: 0, mistakes: 0, typoMistakes: 0, accuracyAttempts: 0, accuracyMistakes: 0, durationSeconds: 0 };
             if (options.advanceLesson && !isCustomMode) {
                 const nextLessonId = getNextLessonId();
                 if (nextLessonId) {
@@ -3371,8 +3380,6 @@
             clearInterval(timerInterval);
             updateTypingTimerDisplay();
             document.getElementById('live-chars').textContent = '0';
-            document.getElementById('live-mistakes').textContent = '0';
-            document.getElementById('live-accuracy').textContent = '0';
             document.getElementById('live-wpm').textContent = '0';
             document.getElementById('score-save-status').textContent = '';
             document.getElementById('submit-btn').classList.add('hidden');
@@ -6045,6 +6052,7 @@
                 latestAccuracyAttempts: Math.max(0, Number(score.accuracyAttempts) || 0),
                 latestAccuracyMistakes: Math.max(0, Number(score.accuracyMistakes) || 0),
                 durationSeconds: Math.max(0, Number(score.durationSeconds) || 0),
+                durationDelta: Math.max(0, (Number(score.durationSeconds) || 0) - (Number(score.checkpoint.durationSeconds) || 0)),
                 wpm: score.wpm,
                 final,
                 createdAt: Date.now()
@@ -6067,7 +6075,8 @@
                     mistakes: score.mistakes,
                     typoMistakes: score.typoMistakes || 0,
                     accuracyAttempts: score.accuracyAttempts || 0,
-                    accuracyMistakes: score.accuracyMistakes || 0
+                    accuracyMistakes: score.accuracyMistakes || 0,
+                    durationSeconds: score.durationSeconds || 0
                 };
                 scoreSessionSequence = score.sequence + 1;
                 saveTypingDraft();
@@ -6211,6 +6220,8 @@
                         latestCorrectChars: Number(scoreEntry.latestCorrectChars) || 0,
                         latestAccuracyAttempts: Number(scoreEntry.latestAccuracyAttempts) || 0,
                         latestAccuracyMistakes: Number(scoreEntry.latestAccuracyMistakes) || 0,
+                        totalTypingDurationSeconds: Math.max(0, (Number(oldCertificate.totalTypingDurationSeconds) || 0) +
+                            (Number(scoreEntry.durationDelta) || 0)),
                         historicalMistakesMigrated: true
                     };
 
@@ -6597,12 +6608,7 @@
                 previousTypedChars = typed;
                 const wpm = updateLiveWpm();
                 setTypingStatus(true, wpm);
-                const accuracy = sessionAccuracyAttempts > 0
-                    ? Math.max(0, Math.round(((sessionAccuracyAttempts - sessionAccuracyMistakes) / sessionAccuracyAttempts) * 100))
-                    : 0;
                 document.getElementById('live-chars').textContent = typed.length;
-                document.getElementById('live-mistakes').textContent = sessionTypoMistakes;
-                document.getElementById('live-accuracy').textContent = accuracy;
                 if (typed.length > 0 && typed.length === displayChars.length) {
                     document.getElementById('submit-btn').classList.remove('hidden');
                 }
