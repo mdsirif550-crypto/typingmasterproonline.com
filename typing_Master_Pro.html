@@ -1532,7 +1532,7 @@
                         </div>
                         <div class="certificate-compact-stats">
                             <div class="certificate-map-stat"><p id="preview-certificate-points" class="certificate-map-value text-amber-300">0m</p><p class="certificate-map-label">Total Typing Time</p></div>
-                            <div class="certificate-map-stat"><p id="preview-certificate-login" class="certificate-map-value text-emerald-300">0 days</p><p class="certificate-map-label">Daily Login</p></div>
+                            <div class="certificate-map-stat"><p id="preview-certificate-login" class="certificate-map-value text-emerald-300">Total 0 days</p><p class="certificate-map-label">Daily Login</p></div>
                             <div class="certificate-map-stat"><p id="preview-certificate-mistakes" class="certificate-map-value text-red-300">0%</p><p class="certificate-map-label">Mistakes</p></div>
                         </div>
                         <div class="certificate-map-stat certificate-best-stat" style="grid-column:1/-1"><p id="preview-certificate-best" class="certificate-map-value text-sky-300">0% • No record yet</p><p class="certificate-map-label">Highest Accuracy & Duration</p></div>
@@ -2555,10 +2555,9 @@
             const loginProgress = user.loginRewardProgress && typeof user.loginRewardProgress === 'object'
                 ? user.loginRewardProgress
                 : {};
-            const loginStreak = Math.max(0, Number(loginProgress.loginStreak) || 0);
             const totalLoginDays = Math.max(0, Number(loginProgress.totalLoginDays) || 0);
             document.getElementById('preview-certificate-login').textContent =
-                `${loginStreak} ${loginStreak === 1 ? 'day' : 'days'}${totalLoginDays > 0 ? ` • Total ${totalLoginDays}` : ''}`;
+                `Total ${totalLoginDays} ${totalLoginDays === 1 ? 'day' : 'days'}`;
             document.getElementById('preview-certificate-mistakes').textContent =
                 `${profileMistakes} (${wrongPercent}%)`;
             document.getElementById('preview-certificate-accuracy').textContent = `${accuracy}%`;
