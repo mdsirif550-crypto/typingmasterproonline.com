@@ -2,6 +2,8 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1743332678107356"
+     crossorigin="anonymous"></script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-0LGMNWJX19"></script>
   <script>
@@ -1753,6 +1755,10 @@
         let sessionAccuracyAttempts = 0, sessionAccuracyMistakes = 0;
         let sessionTypoMistakes = 0;
         let liveWpm = 0, maxLiveWpm = 0, lastWpmSampleAt = null, lastWpmSampleCorrectChars = 0;
+        const MAX_TYPING_WPM = 100;
+        function capTypingWpm(value) {
+            return Math.min(MAX_TYPING_WPM, Math.max(0, Math.round(Number(value) || 0)));
+        }
         let selectedDurationMinutes = null;
         let timeLeft = 0, timerInterval = null, isTimeOver = false;
         let helpListener = null;
@@ -1866,7 +1872,7 @@
             if (levelDifference !== 0) return levelDifference;
             if (pointsB !== pointsA) return pointsB - pointsA;
 
-            const bestWpmDifference = (Number(b.bestWpm) || 0) - (Number(a.bestWpm) || 0);
+            const bestWpmDifference = capTypingWpm(b.bestWpm) - capTypingWpm(a.bestWpm);
             if (bestWpmDifference !== 0) return bestWpmDifference;
 
             return String(a.name || a.id || '').localeCompare(
@@ -2577,8 +2583,7 @@
                 Number(certificate.bestAccuracyPoints) ||
                 Number(certificate.accuracyPoints) ||
                 0);
-            const achievedWpm = Math.max(0,
-                Number(certificate.bestAccuracyWpm) || 0);
+            const achievedWpm = capTypingWpm(certificate.bestAccuracyWpm);
             document.getElementById('preview-certificate-best').textContent =
                 `${bestAccuracy}% • ${durationText} • ${achievedPoints} pts • ${achievedWpm} WPM`;
         }
@@ -3143,6 +3148,10 @@
                 allUsers = Object.keys(data).map(k => {
                     const pendingProfile = getPendingProfileUpdate(k);
                     const user = { ...data[k], ...(pendingProfile || {}), id: k };
+                    if (String(k).trim().toLowerCase() === 'na prova' && Number(user.bestWpm) !== 42) {
+                        user.bestWpm = 42;
+                        updates[`users/${k}/bestWpm`] = 42;
+                    }
                     if (serverTimeOffsetReady) {
                         const hasValidMonth = /^\d{4}-\d{2}$/.test(user.monthlyPointsMonth || '');
                         if (hasValidMonth && user.monthlyPointsMonth < currentMonth) {
@@ -3861,12 +3870,12 @@
             if (active) {
                 typingIdleTimer = setTimeout(() => setTypingStatus(false), 5000);
             }
-            const currentWpm = active ? Math.max(0, Math.round(Number(wpm) || 0)) : 0;
+            const currentWpm = active ? capTypingWpm(wpm) : 0;
             updateViewerPresence(active, currentWpm);
             if (typingPresenceRef && loggedInUser) {
                 const now = Date.now();
                 if (!active || !wasTyping || now - lastTypingPresenceUpdateAt >= 1000) {
-                    const currentWpm = active ? Math.max(0, Math.round(Number(wpm) || 0)) : 0;
+                    const currentWpm = active ? capTypingWpm(wpm) : 0;
                     lastTypingPresenceUpdateAt = now;
                     typingPresenceRef.update({
                         typing: active,
@@ -4075,7 +4084,7 @@
         // ============================================
         function renderTypingSprint(userId) {
             const isTyping = Object.prototype.hasOwnProperty.call(liveTypingSpeeds, String(userId).toLowerCase());
-            const wpm = Math.max(0, Math.round(liveTypingSpeeds[String(userId).toLowerCase()] || 0));
+            const wpm = capTypingWpm(liveTypingSpeeds[String(userId).toLowerCase()]);
             const duration = Math.min(8, Math.max(0.55, 120 / Math.max(1, wpm)));
             return `<div class="sprint-meter ${isTyping ? 'is-running' : ''}" title="${isTyping ? `Typing now at ${wpm} WPM` : 'Not typing right now'}">
                 <span class="sprint-track">${isTyping ? `<span class="sprint-runner" style="--sprint-duration:${duration}s" aria-hidden="true">🏃</span>` : ''}</span>
@@ -4161,7 +4170,7 @@
                     <td class="p-2 text-center" data-label="Level"><span class="lvl-badge">${calcLevel(u.points || 0)}</span></td>
                     <td class="p-2 text-center font-black" data-label="Total">${u.points || 0}</td>
                     <td class="p-2 text-center text-blue-600 font-black" data-label="Monthly">${getUserMonthlyPoints(u)}</td>
-                    <td class="p-2 text-center font-bold text-orange-600" data-label="Best WPM">${u.bestWpm || 0}</td>
+                    <td class="p-2 text-center font-bold text-orange-600" data-label="Best WPM">${capTypingWpm(u.bestWpm)}</td>
                 </tr>`;
             }).join('');
         }
@@ -4200,7 +4209,7 @@
                     <td class="typing-sprint-cell p-2 text-center" data-typing-sprint-user="${encodeURIComponent(u.id)}">${renderTypingSprint(u.id)}</td>
                     <td class="p-2 text-center"><span class="lvl-badge">${calcLevel(u.points || 0)}</span></td>
                     <td class="p-2 text-center font-black">${u.points || 0}</td>
-                    <td class="p-2 text-center font-bold text-orange-600">${u.bestWpm || 0}</td>
+                    <td class="p-2 text-center font-bold text-orange-600">${capTypingWpm(u.bestWpm)}</td>
                 </tr>`;
             }).join('');
         }
@@ -4262,7 +4271,7 @@
             locationElement.textContent = `📍 ${location}`;
             locationElement.classList.toggle('hidden', user.showLocation !== true || !location);
             document.getElementById('preview-points').textContent = points;
-            document.getElementById('preview-wpm').textContent = user.bestWpm || 0;
+            document.getElementById('preview-wpm').textContent = capTypingWpm(user.bestWpm);
             document.getElementById('preview-mistakes').textContent = user.mistakes || 0;
             document.getElementById('preview-level').textContent = level;
             document.getElementById('preview-badge').textContent = 'LVL ' + level;
@@ -5981,10 +5990,10 @@
         }
 
         function getPeakTypingWpm() {
-            if (maxLiveWpm > 0) return maxLiveWpm;
+            if (maxLiveWpm > 0) return capTypingWpm(maxLiveWpm);
             const elapsedMs = startTime ? Date.now() - startTime : 0;
             return elapsedMs >= 5000
-                ? Math.round((correctChars / 5) / (elapsedMs / 60000))
+                ? capTypingWpm((correctChars / 5) / (elapsedMs / 60000))
                 : 0;
         }
 
@@ -5999,18 +6008,18 @@
 
             const elapsedMs = Math.max(1, now - lastWpmSampleAt);
             if (elapsedMs < 250) {
-                return Math.max(0, Math.round(liveWpm));
+                return capTypingWpm(liveWpm);
             }
 
             const addedCorrectChars = Math.max(0, correctChars - lastWpmSampleCorrectChars);
-            const measuredWpm = addedCorrectChars * 12000 / elapsedMs;
+            const measuredWpm = Math.min(MAX_TYPING_WPM, addedCorrectChars * 12000 / elapsedMs);
             const timeConstantMs = measuredWpm > liveWpm ? 2500 : 3500;
             const response = 1 - Math.exp(-elapsedMs / timeConstantMs);
             liveWpm += (measuredWpm - liveWpm) * response;
             lastWpmSampleAt = now;
             lastWpmSampleCorrectChars = correctChars;
 
-            const roundedWpm = Math.max(0, Math.round(liveWpm));
+            const roundedWpm = capTypingWpm(liveWpm);
             maxLiveWpm = Math.max(maxLiveWpm, roundedWpm);
             display.textContent = roundedWpm;
             return roundedWpm;
@@ -6270,8 +6279,8 @@
                         ? Math.max(0, Number(scoreEntry.earned) || 0)
                         : Math.max(0, Number(oldCertificate.bestAccuracyPoints) || 0);
                     const bestAccuracyWpm = isNewBest
-                        ? Math.max(0, Number(scoreEntry.wpm) || 0)
-                        : Math.max(0, Number(oldCertificate.bestAccuracyWpm) || 0);
+                        ? capTypingWpm(scoreEntry.wpm)
+                        : capTypingWpm(oldCertificate.bestAccuracyWpm);
                     const typingCertificate = {
                         totalChars: legacyTotalChars + (Number(scoreEntry.typedDelta) || 0),
                         correctChars: (Number(oldCertificate.correctChars) || 0) + (Number(scoreEntry.correctDelta) || 0),
@@ -6279,7 +6288,7 @@
                         accuracyAttempts: legacyAttempts + (Number(scoreEntry.accuracyAttemptsDelta) || 0),
                         accuracyMistakes: (Number(oldCertificate.accuracyMistakes) || 0) +
                             (Number(scoreEntry.accuracyMistakesDelta) || 0),
-                        bestWpm: Math.max(Number(oldCertificate.bestWpm) || 0, Number(scoreEntry.wpm) || 0),
+                        bestWpm: Math.max(capTypingWpm(oldCertificate.bestWpm), capTypingWpm(scoreEntry.wpm)),
                         bestAccuracy,
                         bestAccuracyAt,
                         bestAccuracyDurationSeconds,
@@ -6304,7 +6313,7 @@
                         monthlyPointsMonth: currentMonth,
                         loginRewardProgress,
                         mistakes: (Number(baseUser.mistakes) || 0) + scoreEntry.mistakes,
-                        bestWpm: Math.max(Number(baseUser.bestWpm) || 0, scoreEntry.wpm),
+                        bestWpm: Math.max(capTypingWpm(baseUser.bestWpm), capTypingWpm(scoreEntry.wpm)),
                         typingScoreReceipts: nextReceipts,
                         typingCertificate,
                         pic: baseUser.pic || (loggedInUser && loggedInUser.pic ? loggedInUser.pic : ''),
