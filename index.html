@@ -124,6 +124,7 @@
     .facebook-page-link:hover { background: #0866ff; transform: translateY(-1px); }
     .facebook-page-link svg { width: 15px; height: 15px; flex-shrink: 0; }
     .header-compact-rows { display: grid; gap: 8px; width: 100%; }
+    body:not(.typing-practice-enabled) .header-secondary-row { display: none !important; }
     .header-compact-row { display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
     .header-primary-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; row-gap: 8px; }
     .header-download-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; justify-content: center; gap: 5px; width: 100%; padding: 4px; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; background: rgba(15,23,42,0.42); }
@@ -856,12 +857,8 @@
         <div class="guideline-item-card"><div class="guideline-icon">🔤অ</div><div class="guideline-info"><h5>English & Bijoy 52 Mode</h5><p>Both English and Bangla typing with live keyboard guide.</p></div></div>
         <div class="guideline-item-card"><div class="guideline-icon">⌨️</div><div class="guideline-info"><h5> Use the keyboard to start typing in English</h5><p>Increase your WPM to 95+ and start typing online.</p></div></div>
         <div class="guideline-item-card"><div class="guideline-icon">⚡</div><div class="guideline-info"><h5>Strict Mode Active</h5><p>Wrong key = no move. Accuracy first, speed will follow.</p></div></div>
-        <div class="mobile-typing-guidance">
-          <p lang="en">⚠️ You need a keyboard to type on the first page. To type on your phone, click “Start Typing ➔ Mobile Typing”.</p>
-        </div>
         <div class="trainer-actions">
-          <a id="mobile-typing-guidance-cta" class="btn-start-training btn-mobile-training" href="typing_Master_Pro.html#typing-input">Start Typing ➔ Mobile Typing</a>
-          <button id="keyboard-typing-cta" class="btn-start-training" type="button" onclick="startTrainerSession()">Start Typing ➔ Keyboard Typing</button>
+          <button id="start-typing-cta" class="btn-start-training" type="button" onclick="startTrainerSession()">Start Typing</button>
         </div>
       </div>
     </div>
@@ -1392,6 +1389,7 @@
     // Open the Typing Test in the main practice area.
     document.querySelector('.welcome-image-actions a[href="#typingPanel"]').addEventListener("click", event => {
       event.preventDefault();
+      document.body.classList.add("typing-practice-enabled");
       const typingTest = document.getElementById("typingTestReplacement");
       if (typingTest) typingTest.hidden = true;
       const panel = document.getElementById("typingPanel");
@@ -1626,8 +1624,6 @@
       document.getElementById("mobile-notice-title").textContent = "⚠️ This practice page cannot be typed on directly using a mobile screen.";
       document.getElementById("mobile-notice-copy").textContent = "To type on this first page with a phone, connect a Bluetooth keyboard or a USB keyboard using an OTG adapter. Or open the leaderboard typing box, tap it, and type with your phone's on-screen keyboard.";
       document.getElementById("mobile-notice-cta").textContent = "🏆 Type on mobile — join the leaderboard";
-      document.getElementById("mobile-typing-guidance-cta").textContent = "Start Typing ➔ Mobile Typing";
-      document.getElementById("keyboard-typing-cta").textContent = "Start Typing ➔ Keyboard Typing";
     }
     const trainerStartedSessionKey = "typingTrainerStarted";
     function rememberTrainerSession() {
@@ -1904,7 +1900,17 @@
       if (currentIndex >= targetText.length) return;
       setLiveTypingPresence(true);
       if (event.key === " ") event.preventDefault();
-      if (!isStarted) { isStarted = true; startTimer(); }
+      if (!isStarted) {
+        isStarted = true;
+        startTimer();
+        const typingPanel = document.getElementById("typingPanel");
+        const typingTestFrame = document.getElementById("typingTestFrame");
+        const ensureGuestAccount = typingTestFrame && typingTestFrame.contentWindow &&
+          typingTestFrame.contentWindow.ensureTypingGuestAccount;
+        if (typingPanel && !typingPanel.hidden && typeof ensureGuestAccount === "function") {
+          ensureGuestAccount().catch(error => console.error("Could not create the typing guest account:", error));
+        }
+      }
       const typedChar = event.key; const targetChar = targetText[currentIndex]; totalKeystrokes++;
       let isMatch = (typedChar === targetChar);
       if (!isMatch && currentLanguage === 'bn' && bijoyToEnglishGuide[targetChar]) { if (bijoyToEnglishGuide[targetChar].key === typedChar) isMatch = true; }
