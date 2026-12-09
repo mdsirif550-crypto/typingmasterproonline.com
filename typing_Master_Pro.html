@@ -3723,11 +3723,132 @@
             });
         }
 
+        function claimGuestTypingScores() {
+            if (!db || !loggedInUser || !loggedInUser.id) return;
+            let guestId = '';
+            try {
+                guestId = localStorage.getItem('typingGuestId') || '';
+            } catch (error) {
+                console.error('Could not read the saved typing guest ID:', error);
+                return;
+            }
+            if (!/^guest-[a-f0-9]{32}$/.test(guestId) ||
+                String(loggedInUser.id).toLowerCase() === guestId.toLowerCase()) return;
+
+            const userId = String(loggedInUser.id);
+            const guestRef = db.ref('users/' + guestId);
+            guestRef.once('value').then(guestSnapshot => {
+                const guest = guestSnapshot.val();
+                if (!guest || guest.isGuestTypingAccount !== true) return null;
+
+                const userRef = db.ref('users/' + userId);
+                return new Promise((resolve, reject) => {
+                    userRef.transaction(base => {
+                        const current = base && typeof base === 'object' ? base : loggedInUser;
+                        const claims = current.claimedGuestTypingIds &&
+                            typeof current.claimedGuestTypingIds === 'object'
+                            ? current.claimedGuestTypingIds
+                            : {};
+                        if (claims[guestId]) return;
+
+                        const currentMonth = getCurrentMonthKey();
+                        const currentCertificate = current.typingCertificate &&
+                            typeof current.typingCertificate === 'object'
+                            ? current.typingCertificate
+                            : {};
+                        const guestCertificate = guest.typingCertificate &&
+                            typeof guest.typingCertificate === 'object'
+                            ? guest.typingCertificate
+                            : {};
+                        const typingCertificate = { ...currentCertificate };
+                        [
+                            'totalChars',
+                            'correctChars',
+                            'mistakes',
+                            'accuracyAttempts',
+                            'accuracyMistakes',
+                            'totalTypingDurationSeconds'
+                        ].forEach(key => {
+                            typingCertificate[key] =
+                                (Number(currentCertificate[key]) || 0) +
+                                (Number(guestCertificate[key]) || 0);
+                        });
+                        ['bestWpm', 'bestAccuracy'].forEach(key => {
+                            typingCertificate[key] = Math.max(
+                                Number(currentCertificate[key]) || 0,
+                                Number(guestCertificate[key]) || 0
+                            );
+                        });
+                        [
+                            'latestTotalChars',
+                            'latestCorrectChars',
+                            'latestAccuracyAttempts',
+                            'latestAccuracyMistakes'
+                        ].forEach(key => {
+                            if (Number.isFinite(Number(guestCertificate[key]))) {
+                                typingCertificate[key] = Number(guestCertificate[key]);
+                            }
+                        });
+
+                        const memberMonthPoints = current.monthlyPointsMonth === currentMonth
+                            ? Number(current.monthlyPoints) || 0
+                            : 0;
+                        const guestMonthPoints = guest.monthlyPointsMonth === currentMonth
+                            ? Number(guest.monthlyPoints) || 0
+                            : 0;
+                        return {
+                            ...current,
+                            id: current.id || userId,
+                            points: (Number(current.points) || 0) + Math.max(0, Number(guest.points) || 0),
+                            monthlyPoints: memberMonthPoints + Math.max(0, guestMonthPoints),
+                            monthlyPointsMonth: currentMonth,
+                            mistakes: (Number(current.mistakes) || 0) + Math.max(0, Number(guest.mistakes) || 0),
+                            bestWpm: Math.max(Number(current.bestWpm) || 0, Number(guest.bestWpm) || 0),
+                            typingCertificate,
+                            claimedGuestTypingIds: { ...claims, [guestId]: true }
+                        };
+                    }, (error, committed, userSnapshot) => {
+                        if (error) {
+                            reject(error);
+                            return;
+                        }
+                        resolve({
+                            committed,
+                            account: userSnapshot && userSnapshot.val()
+                        });
+                    });
+                });
+            }).then(result => {
+                if (!result) return;
+                const claimed = result.account &&
+                    result.account.claimedGuestTypingIds &&
+                    result.account.claimedGuestTypingIds[guestId];
+                if (!result.committed && !claimed) {
+                    console.error('Could not claim the saved typing guest scores.');
+                    return;
+                }
+                if (result.committed && String(loggedInUser.id) === userId) {
+                    Object.assign(loggedInUser, result.account);
+                    localStorage.setItem('currentUser', JSON.stringify(loggedInUser));
+                    updateNav();
+                }
+                return guestRef.remove().then(() => {
+                    if (localStorage.getItem('typingGuestId') === guestId) {
+                        localStorage.removeItem('typingGuestId');
+                    }
+                    console.info('Saved typing guest scores were added to account:', userId);
+                });
+            }).catch(error => {
+                console.error('Could not add guest typing scores to the account:', error);
+            });
+        }
+
         function afterLogin() {
             closeAuth();
             updateNav();
             showFloatingBonusNotice();
             awardDailyLoginRewards();
+            claimGuestTypingScores();
             trackOnline();
             resetTyping({ preserveDraft: true });
             recoverSavedTypingDraft();
