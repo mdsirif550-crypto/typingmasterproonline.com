@@ -155,6 +155,7 @@ const activityFirebaseConfig={
  appId:"1:1062288115898:web:952df73a31a3acdc2e5a83"
 };
 let activityDatabase=null;
+let typingServerTimeOffset=0;
 try{
  const app=firebase.apps.length?firebase.app():firebase.initializeApp(activityFirebaseConfig);
  activityDatabase=app.database();
@@ -221,19 +222,54 @@ function ensureTypingGuestAccount(){
  });
 }
 window.ensureTypingGuestAccount=ensureTypingGuestAccount;
+function pointsForLevel(level){
+ if(level<=1)return 0;
+ if(level<=10)return level*100;
+ const milestoneIndex=Math.floor(level/10);
+ const getMilestonePoints=milestone=>{
+  if(milestone<=1)return 1000;
+  if(milestone===2)return 50000;
+  return 50000*Math.pow(3,milestone-2);
+ };
+ const blockStartLevel=milestoneIndex*10;
+ const blockStartPoints=getMilestonePoints(milestoneIndex);
+ const blockEndPoints=getMilestonePoints(milestoneIndex+1);
+ const position=level-blockStartLevel;
+ return Math.round(blockStartPoints+(blockEndPoints-blockStartPoints)*position/10);
+}
+function calcLevel(points){
+ let level=1;
+ while(points>=pointsForLevel(level+1))level++;
+ return level;
+}
+function getTypingMonthlyPoints(user){
+ return String(user.monthlyPointsMonth||'')===getCurrentMonthKey()
+  ?Math.max(0,Number(user.monthlyPoints)||0):0;
+}
+function compareTypingLeaderboardUsers(a,b){
+ const monthlyDifference=getTypingMonthlyPoints(b)-getTypingMonthlyPoints(a);
+ if(monthlyDifference!==0)return monthlyDifference;
+ const pointsA=Math.max(0,Number(a.points)||0);
+ const pointsB=Math.max(0,Number(b.points)||0);
+ const levelDifference=calcLevel(pointsB)-calcLevel(pointsA);
+ if(levelDifference!==0)return levelDifference;
+ if(pointsB!==pointsA)return pointsB-pointsA;
+ const wpmDifference=Math.min(100,Math.max(0,Math.round(Number(b.bestWpm)||0)))
+  -Math.min(100,Math.max(0,Math.round(Number(a.bestWpm)||0)));
+ if(wpmDifference!==0)return wpmDifference;
+ return String(a.name||a.id||'').localeCompare(
+  String(b.name||b.id||''),
+  undefined,
+  {sensitivity:'base',numeric:true}
+ )||String(a.id||'').localeCompare(String(b.id||''),undefined,{sensitivity:'base',numeric:true});
+}
 function renderMyLeaderboardProfile(users){
  const stored=getStoredLeaderboardUser();
  const guestId=!stored?getTypingGuestId():null;
  const userId=stored&&(stored.id||stored.uid||stored.userId||stored.username)||guestId;
  const userName=stored&&(stored.name||stored.displayName||stored.username);
  const entries=Object.entries(users||{}).map(([id,user])=>({...(user||{}),id}));
- const sorted=entries.sort((a,b)=>{
-  const pointDiff=(Number(b.points)||0)-(Number(a.points)||0);
-  if(pointDiff!==0)return pointDiff;
-  const wpmDiff=(Number(b.bestWpm)||0)-(Number(a.bestWpm)||0);
-  if(wpmDiff!==0)return wpmDiff;
-  return String(a.name||a.id).localeCompare(String(b.name||b.id));
- });
+ const sorted=entries.sort(compareTypingLeaderboardUsers);
  const id=String(userId||'').trim();
  const name=String(userName||'').trim().toLowerCase();
  let index=-1;
@@ -262,6 +298,12 @@ function renderMyLeaderboardProfile(users){
 }
 function listenMyLeaderboardProfile(){
  if(!activityDatabase)return;
+ activityDatabase.ref('.info/serverTimeOffset').on('value',snapshot=>{
+  const offset=snapshot.val();
+  if(typeof offset!=='number')return;
+  typingServerTimeOffset=offset;
+  renderMyLeaderboardProfile(window.liveTypingProfileUsers||{});
+ },error=>console.error('Could not load the leaderboard server time offset:',error));
  activityDatabase.ref('users').on('value',snapshot=>{
   window.liveTypingProfileUsers=snapshot.val()||{};
   renderMyLeaderboardProfile(window.liveTypingProfileUsers);
@@ -385,8 +427,13 @@ function fitPassageBox(){
  passage.style.overflowY=naturalHeight>maxHeight?'auto':'hidden';
 }
 function getCurrentMonthKey(){
- const now=new Date();
- return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+ const now=new Date(Date.now()+typingServerTimeOffset);
+ const parts=new Intl.DateTimeFormat('en-US',{
+  timeZone:'Asia/Dhaka',
+  year:'numeric',
+  month:'2-digit'
+ }).formatToParts(now);
+ return `${parts.find(part=>part.type==='year').value}-${parts.find(part=>part.type==='month').value}`;
 }
 function submitTypingScoreToLeaderboard(wpm,accuracy,typedChars,correctChars,durationSeconds=0){
  const status=$('leaderboardSaveStatus');
