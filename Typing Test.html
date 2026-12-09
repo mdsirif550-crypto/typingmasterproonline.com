@@ -1,7 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
+<script>
+try{
+ if(localStorage.getItem('tm-theme')==='light')document.documentElement.dataset.theme='light';
+}catch(error){
+ console.warn('Could not read the saved theme preference:',error);
+}
+</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1743332678107356"
  crossorigin="anonymous"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-0LGMNWJX19"></script>
@@ -80,7 +87,7 @@ button,select,textarea{font:inherit}button{cursor:pointer}
 <body>
 <header class="topbar"><div class="nav">
  <div class="brand"><img class="brand-logo" src="typing-test-logo.svg" alt="Typing Test logo"><div>Typing Test<small>FREE ONLINE TYPING TEST</small></div></div>
- <div class="nav-actions"><a class="btn home-btn" href="index.html" target="_top" aria-label="Go to homepage">🏠 Home</a><button class="btn" id="themeBtn" aria-label="Toggle theme">🌙 Theme</button><button class="btn primary" onclick="openTypingSetup()">↻ Restart</button></div>
+ <div class="nav-actions"><a class="btn home-btn" href="index.html" target="_top" aria-label="Go to homepage">🏠 Home</a><button class="btn" id="themeBtn" aria-label="Toggle theme">☀️ Theme</button><button class="btn primary" onclick="openTypingSetup()">↻ Restart</button></div>
 </div></header>
 <main class="wrap">
  <section class="hero"><div><div class="eyebrow">Practice • Improve • Achieve</div><h1>Master your typing skills.</h1><p>Build speed and accuracy with focused daily practice.</p></div><a class="my-profile-card" id="myProfileCard" href="typing_Master_Pro.html" target="_top" aria-label="Open your leaderboard profile"><img class="my-profile-avatar" id="myProfileAvatar" src="app-icon-192.png" alt="My profile"><div class="my-profile-copy"><strong class="my-profile-name" id="myProfileName">Guest</strong><span class="my-profile-rank" id="myProfileRank">Login to get rank</span><span class="my-profile-points"><span id="myProfilePoints"></span> <small></small></span></div></a></section>
@@ -178,6 +185,42 @@ function getTypingGuestId(createIfMissing=false){
   return null;
  }
 }
+function ensureTypingGuestAccount(){
+ const user=getStoredLeaderboardUser();
+ if(user&&(user.id||user.uid||user.userId))return Promise.resolve(null);
+ const guestId=getTypingGuestId(true);
+ if(!guestId)return Promise.reject(new Error('Could not create a guest typing ID.'));
+ if(!activityDatabase)return Promise.reject(new Error('Leaderboard database is unavailable.'));
+ const currentMonth=getCurrentMonthKey();
+ return activityDatabase.ref(`users/${guestId}`).transaction(base=>{
+  if(base&&base.isGuestTypingAccount!==true)return;
+  const current=base&&typeof base==='object'?base:{};
+  const currentMonthPoints=current.monthlyPointsMonth===currentMonth
+   ?Number(current.monthlyPoints)||0:0;
+  return{
+   ...current,
+   id:current.id||guestId,
+   name:current.name||`Guest ${guestId.slice(-6)}`,
+   password:'',
+   points:Math.max(0,Number(current.points)||0),
+   monthlyPoints:Math.max(0,currentMonthPoints),
+   monthlyPointsMonth:currentMonth,
+   mistakes:Math.max(0,Number(current.mistakes)||0),
+   bestWpm:Math.max(0,Number(current.bestWpm)||0),
+   pic:current.pic||'',
+   bio:current.bio||'',
+   typingCertificate:current.typingCertificate&&typeof current.typingCertificate==='object'
+    ?current.typingCertificate:{},
+   typingScoreReceipts:current.typingScoreReceipts&&typeof current.typingScoreReceipts==='object'
+    ?current.typingScoreReceipts:{},
+   isGuestTypingAccount:true
+  };
+ }).then(result=>{
+  if(!result.committed)throw new Error('The guest account ID is already in use.');
+  return guestId;
+ });
+}
+window.ensureTypingGuestAccount=ensureTypingGuestAccount;
 function renderMyLeaderboardProfile(users){
  const stored=getStoredLeaderboardUser();
  const guestId=!stored?getTypingGuestId():null;
@@ -576,6 +619,10 @@ function openTimeSetup(requestFullscreen=true){
 }
 function startTypingPractice(){
  practiceStarted=true;
+ ensureTypingGuestAccount().catch(error=>{
+  console.error('Could not create the typing guest account:',error);
+  if(!$('typingInput').value)$('inputStatus').textContent='Guest account unavailable. Check your connection.';
+ });
  document.body.classList.remove('body-before-fullscreen');
  $('timeSelect').value=String(setupSelectedTime);
  $('startModal').classList.add('hidden');
@@ -625,7 +672,7 @@ $('tryAgainBtn').addEventListener('click',openTypingSetup);
 $('nextResultBtn').addEventListener('click',()=>{const count=lessonsForTime();lesson=(lesson+1)%count;$('lessonSelect').value=lesson;openTypingSetup()});
 $('clearBtn').addEventListener('click',()=>{resetPractice()});
 $('themeBtn').addEventListener('click',()=>{const dark=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dark?'dark':'light';$('themeBtn').textContent=dark?'☀️ Theme':'🌙 Theme';try{localStorage.setItem('tm-theme',dark?'dark':'light')}catch(e){}});
-try{if(localStorage.getItem('tm-theme')==='dark'){document.documentElement.dataset.theme='dark';$('themeBtn').textContent='☀️ Theme'}}catch(e){}
+$('themeBtn').textContent=document.documentElement.dataset.theme==='dark'?'☀️ Theme':'🌙 Theme';
 window.addEventListener('resize',fitPassageBox);
 rebuildLessonSelect();
 renderPassage();updateStats();
