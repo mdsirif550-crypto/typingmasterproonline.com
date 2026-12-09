@@ -73,7 +73,7 @@ button,select,textarea{font:inherit}button{cursor:pointer}
 .keyboard{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.key{padding:9px 0;text-align:center;border-radius:7px;background:var(--bg);border:1px solid var(--line);font-size:10px;font-weight:800;color:var(--muted)}.key.space{grid-column:span 4}.key.active{background:var(--primary);border-color:var(--primary);color:white}
 .mobile-note{display:none;color:var(--muted);font-size:11px;line-height:1.5;margin-top:10px}
 .time-row{display:flex;align-items:center;gap:8px;margin-left:auto}.time-row label{font-size:12px;color:var(--muted);font-weight:800}.time-row select{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 10px}
-.result-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,25,.72);backdrop-filter:blur(8px)}.result-modal.open{display:flex}.result-card{width:min(440px,100%);padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 24px 70px rgba(0,0,0,.35);text-align:center}.result-card h2{margin:0 0 8px}.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}.result-grid div{padding:12px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.result-grid span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase}.result-grid strong{display:block;margin-top:5px;font-size:22px}.result-card .btn{width:100%;margin-top:8px}
+.result-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,25,.72);backdrop-filter:blur(8px)}.result-modal.open{display:flex}.result-card{width:min(440px,100%);padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 24px 70px rgba(0,0,0,.35);text-align:center}.result-card h2{margin:0 0 8px}.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}.result-grid div{padding:12px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.result-grid span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase}.result-grid strong{display:block;margin-top:5px;font-size:22px}.result-grid small{display:block;margin-top:3px;font-size:10px;font-weight:800}.result-card .btn{width:100%;margin-top:8px}
 .result-card{width:min(520px,100%)}.result-grid{grid-template-columns:repeat(4,1fr)}.result-grid div{border:1px solid var(--line)}.result-grid div:nth-child(1){border-color:#bfdbfe;background:linear-gradient(145deg,#eff6ff,#dbeafe);color:#1d4ed8}.result-grid div:nth-child(2){border-color:#a7f3d0;background:linear-gradient(145deg,#ecfdf5,#d1fae5);color:#047857}.result-grid div:nth-child(3){border-color:#fecaca;background:linear-gradient(145deg,#fff1f2,#ffe4e6);color:#dc2626}.result-grid div:nth-child(4){border-color:#fde68a;background:linear-gradient(145deg,#fffbeb,#fef3c7);color:#b45309}.result-grid div span{color:currentColor;opacity:.75}.result-grid div strong{font-size:clamp(18px,4vw,24px)}@media(max-width:500px){.result-grid{grid-template-columns:repeat(2,1fr)}}
 .start-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent;backdrop-filter:none;pointer-events:none}.start-modal.hidden{display:none}.start-card{width:min(420px,100%);padding:24px;border:1px solid rgba(165,180,252,.75);border-radius:20px;background:rgba(21,31,53,.94);box-shadow:0 18px 45px rgba(0,0,0,.32);text-align:center;pointer-events:auto}.start-card h2{margin:0 0 8px;color:var(--ink)}.start-card p{color:var(--muted);font-size:13px}.start-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}.start-option{padding:12px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-weight:900}.start-option.active{border-color:var(--primary);background:var(--primary);color:#fff}.start-card .btn{width:100%}
 .start-card.initial-stage{width:min(360px,100%);padding:18px}.start-card.initial-stage #setupSubtitle,.start-card.initial-stage .start-options{display:none}.start-card.initial-stage #startTypingTitle{display:none}.start-card.initial-stage .btn{min-height:48px}
@@ -101,7 +101,7 @@ button,select,textarea{font:inherit}button{cursor:pointer}
    <textarea id="typingInput" placeholder="Tap here and start typing..." autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
    <div class="controls"><button class="btn primary" onclick="openTypingSetup()">↻ Restart lesson</button><button class="btn" id="nextBtn">Next lesson →</button></div>
    <div class="stats-row"><button class="btn" id="clearBtn">Clear text</button><div class="stats">
-    <div class="stat"><span>Speed</span><b id="wpm">0</b><em>Words per minute</em></div>
+    <div class="stat"><span>Speed</span><b id="wpm">0</b><em id="wpmHint">Live WPM • Peak 0 WPM</em></div>
     <div class="stat"><span>Accuracy</span><b id="accuracy">100%</b><em>Correct characters</em></div>
     <div class="stat"><span>Time</span><b id="time">00:00</b><em>Practice time</em></div>
     <div class="stat"><span>Errors</span><b id="errors">0</b><em>Incorrect characters</em></div>
@@ -120,7 +120,7 @@ button,select,textarea{font:inherit}button{cursor:pointer}
   <h2 id="resultTitle">⏱️ Time Complete</h2>
   <p id="resultMessage">Your typing practice result</p>
   <div class="result-grid">
-   <div><span>Speed</span><strong id="resultWpm">0 WPM</strong></div>
+   <div><span>Speed</span><strong id="resultWpm">0 WPM</strong><small id="resultPeakWpm">Peak 0 WPM</small></div>
    <div><span>Accuracy</span><strong id="resultAccuracy">100%</strong></div>
    <div><span>Errors</span><strong id="resultErrors">0</strong></div>
    <div><span>Points</span><strong id="resultPoints">0</strong></div>
@@ -351,6 +351,7 @@ function expandLessons(){
 expandLessons();
 let level='Basic',lesson=0,startAt=null,tick=null,resultShown=false;
 let totalErrorAttempts=0,totalKeyAttempts=0;
+let typingSpeedSamples=[],peakLiveWpm=0;
 let practiceStarted=false;
 let currentPassage="";
 const $=id=>document.getElementById(id);
@@ -543,24 +544,29 @@ function renderPassage(){
  const pct=Math.min(100,Math.round(typed.length/text.length*100));$('progressFill').style.width=pct+'%';$('progressText').textContent=pct+'% completed';$('progressChars').textContent=Math.min(typed.length,text.length)+' / '+text.length;
 }
 function updateStats(){
- const typed=$('typingInput').value,text=passageText();let correct=0,errors=0;
- [...typed].forEach((c,i)=>{if(i<text.length&&c===text[i])correct++;else errors++});
+ const typed=$('typingInput').value,text=passageText();
  const limit=Number($('timeSelect').value)||300;
- const elapsed=startAt?Math.min(limit,Math.max(0,(Date.now()-startAt)/1000)):0;
+ const now=Date.now();
+ const elapsed=startAt?Math.min(limit,Math.max(0,(now-startAt)/1000)):0;
  const remaining=Math.max(0,limit-Math.floor(elapsed));
- $('wpm').textContent=elapsed?Math.round((correct/5)/(elapsed/60)):0;
+ while(typingSpeedSamples.length&&typingSpeedSamples[0]<now-5000)typingSpeedSamples.shift();
+ const windowStart=Math.max(startAt||now,now-5000);
+ const windowSeconds=Math.max(1,(now-windowStart)/1000);
+ const liveWpm=typingSpeedSamples.length
+  ?Math.round((typingSpeedSamples.length/5)/(windowSeconds/60)):0;
+ peakLiveWpm=Math.max(peakLiveWpm,liveWpm);
+ $('wpm').textContent=liveWpm;
+ $('wpmHint').textContent=`Live WPM • Peak ${peakLiveWpm} WPM`;
  $('accuracy').textContent=(totalKeyAttempts?Math.round(((totalKeyAttempts-totalErrorAttempts)/totalKeyAttempts)*100):100)+'%';
  $('errors').textContent=totalErrorAttempts;
  $('time').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
  $('inputStatus').textContent=typed.length>=text.length?'Lesson completed!':typed.length?'Typing in progress':'Ready when you are';
- if(startAt&&remaining===0)finishPractice();
- if(practiceStarted&&typed.length>=text.length&&!resultShown){
-  $('typingInput').value='';
-  createUniquePassage();
-  $('passage').scrollTop=0;
-  $('inputStatus').textContent='Typing in progress';
- }
  renderPassage();
+ if(startAt&&remaining===0){
+  finishPractice();
+  return;
+ }
+ if(practiceStarted&&typed.length>=text.length&&!resultShown)finishPractice('Lesson Complete');
 }
 function rebuildLessonSelect(){
  const select=$('lessonSelect');
@@ -587,6 +593,7 @@ function finishPractice(reason='Time Complete'){
  const accuracy=totalKeyAttempts?Math.round(((totalKeyAttempts-totalErrorAttempts)/totalKeyAttempts)*100):100;
  const earned=calculateTypingPoints(correct);
  $('resultWpm').textContent=wpm+' WPM';
+ $('resultPeakWpm').textContent='Peak '+peakLiveWpm+' WPM';
  $('resultAccuracy').textContent=accuracy+'%';
  $('resultErrors').textContent=totalErrorAttempts;
  $('resultPoints').textContent=earned;
@@ -598,6 +605,7 @@ function finishPractice(reason='Time Complete'){
 function resetPractice(){
  clearInterval(tick);tick=null;startAt=null;resultShown=false;
  totalErrorAttempts=0;totalKeyAttempts=0;
+ typingSpeedSamples=[];peakLiveWpm=0;
  if($('leaderboardSaveStatus'))$('leaderboardSaveStatus').textContent='';
  $('resultModal').classList.remove('open');
  $('typingInput').disabled=!practiceStarted;$('typingInput').value='';
@@ -705,12 +713,13 @@ function startTypingPractice(){
 $('typingInput').addEventListener('beforeinput',event=>{
  if(!practiceStarted){event.preventDefault();return;}
  if(!event.inputType || !event.inputType.startsWith('insert'))return;
- const inserted=event.data || '';
+ const inserted=event.data || (event.dataTransfer&&event.dataTransfer.getData('text')) || '';
  const text=passageText();
  const start=$('typingInput').selectionStart || 0;
  [...inserted].forEach((char,offset)=>{
   totalKeyAttempts++;
   if(text[start+offset]!==char)totalErrorAttempts++;
+  else typingSpeedSamples.push(Date.now());
  });
 });
 $('typingInput').addEventListener('input',()=>{if(!practiceStarted){$('typingInput').value='';return;}if($('typingInput').value.length)startTimer();updateStats()});
