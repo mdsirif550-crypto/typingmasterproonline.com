@@ -222,6 +222,9 @@ function ensureTypingGuestAccount(){
  });
 }
 window.ensureTypingGuestAccount=ensureTypingGuestAccount;
+function calculateTypingPoints(correctChars){
+ return Math.floor(Math.max(0,Number(correctChars)||0)/2);
+}
 function pointsForLevel(level){
  if(level<=1)return 0;
  if(level<=10)return level*100;
@@ -451,7 +454,7 @@ function submitTypingScoreToLeaderboard(wpm,accuracy,typedChars,correctChars,dur
   status.textContent='Leaderboard সংযোগ পাওয়া যায়নি';
   return;
  }
- const earned=Math.max(0,Math.floor(correctChars/2)-totalErrorAttempts);
+ const earned=calculateTypingPoints(correctChars);
  const mistakes=totalErrorAttempts;
  const receiptId=`typing-test-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
  const currentMonth=getCurrentMonthKey();
@@ -582,7 +585,7 @@ function finishPractice(reason='Time Complete'){
  const elapsed=startAt?Math.min(limit,Math.max(1,(Date.now()-startAt)/1000)):1;
  const wpm=Math.round((correct/5)/(elapsed/60));
  const accuracy=totalKeyAttempts?Math.round(((totalKeyAttempts-totalErrorAttempts)/totalKeyAttempts)*100):100;
- const earned=Math.max(0,Math.floor(correct/2)-totalErrorAttempts);
+ const earned=calculateTypingPoints(correct);
  $('resultWpm').textContent=wpm+' WPM';
  $('resultAccuracy').textContent=accuracy+'%';
  $('resultErrors').textContent=totalErrorAttempts;
