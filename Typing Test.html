@@ -73,7 +73,7 @@ button,select,textarea{font:inherit}button{cursor:pointer}
 .keyboard{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.key{padding:9px 0;text-align:center;border-radius:7px;background:var(--bg);border:1px solid var(--line);font-size:10px;font-weight:800;color:var(--muted)}.key.space{grid-column:span 4}.key.active{background:var(--primary);border-color:var(--primary);color:white}
 .mobile-note{display:none;color:var(--muted);font-size:11px;line-height:1.5;margin-top:10px}
 .time-row{display:flex;align-items:center;gap:8px;margin-left:auto}.time-row label{font-size:12px;color:var(--muted);font-weight:800}.time-row select{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 10px}
-.result-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,25,.72);backdrop-filter:blur(8px)}.result-modal.open{display:flex}.result-card{width:min(440px,100%);padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 24px 70px rgba(0,0,0,.35);text-align:center}.result-card h2{margin:0 0 8px}.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}.result-grid div{padding:12px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.result-grid span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase}.result-grid strong{display:block;margin-top:5px;font-size:22px}.result-grid small{display:block;margin-top:3px;font-size:10px;font-weight:800}.result-card .btn{width:100%;margin-top:8px}
+.result-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,25,.72);backdrop-filter:blur(8px)}.result-modal.open{display:flex}.result-card{width:min(440px,100%);padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 24px 70px rgba(0,0,0,.35);text-align:center}.result-card h2{margin:0 0 8px}.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}.result-grid div{padding:12px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.result-grid span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase}.result-grid strong{display:block;margin-top:5px;font-size:22px}.result-grid small{display:block;margin-top:3px;font-size:10px;font-weight:800}.result-score-breakdown{margin:0 0 12px;color:var(--muted);font-size:12px;font-weight:800;line-height:1.5}.result-card .btn{width:100%;margin-top:8px}
 .result-card{width:min(520px,100%)}.result-grid{grid-template-columns:repeat(4,1fr)}.result-grid div{border:1px solid var(--line)}.result-grid div:nth-child(1){border-color:#bfdbfe;background:linear-gradient(145deg,#eff6ff,#dbeafe);color:#1d4ed8}.result-grid div:nth-child(2){border-color:#a7f3d0;background:linear-gradient(145deg,#ecfdf5,#d1fae5);color:#047857}.result-grid div:nth-child(3){border-color:#fecaca;background:linear-gradient(145deg,#fff1f2,#ffe4e6);color:#dc2626}.result-grid div:nth-child(4){border-color:#fde68a;background:linear-gradient(145deg,#fffbeb,#fef3c7);color:#b45309}.result-grid div span{color:currentColor;opacity:.75}.result-grid div strong{font-size:clamp(18px,4vw,24px)}@media(max-width:500px){.result-grid{grid-template-columns:repeat(2,1fr)}}
 .start-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent;backdrop-filter:none;pointer-events:none}.start-modal.hidden{display:none}.start-card{width:min(420px,100%);padding:24px;border:1px solid rgba(165,180,252,.75);border-radius:20px;background:rgba(21,31,53,.94);box-shadow:0 18px 45px rgba(0,0,0,.32);text-align:center;pointer-events:auto}.start-card h2{margin:0 0 8px;color:var(--ink)}.start-card p{color:var(--muted);font-size:13px}.start-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}.start-option{padding:12px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-weight:900}.start-option.active{border-color:var(--primary);background:var(--primary);color:#fff}.start-card .btn{width:100%}
 .start-card.initial-stage{width:min(360px,100%);padding:18px}.start-card.initial-stage #setupSubtitle,.start-card.initial-stage .start-options{display:none}.start-card.initial-stage #startTypingTitle{display:none}.start-card.initial-stage .btn{min-height:48px}
@@ -125,6 +125,7 @@ button,select,textarea{font:inherit}button{cursor:pointer}
    <div><span>Errors</span><strong id="resultErrors">0</strong></div>
    <div><span>Points</span><strong id="resultPoints">0</strong></div>
   </div>
+  <p class="result-score-breakdown" id="resultScoreBreakdown" aria-live="polite"></p>
   <button class="btn primary" id="tryAgainBtn" type="button">Try Again</button>
   <button class="btn" id="nextResultBtn" type="button">Next Lesson</button>
   <p id="leaderboardSaveStatus" style="margin-top:12px;color:var(--muted);font-size:12px;font-weight:800"></p>
@@ -222,8 +223,16 @@ function ensureTypingGuestAccount(){
  });
 }
 window.ensureTypingGuestAccount=ensureTypingGuestAccount;
-function calculateTypingPoints(correctChars){
- return Math.floor(Math.max(0,Number(correctChars)||0)/2);
+function calculateTypingScore(correctChars,mistakes){
+ const grossPoints=Math.floor(Math.max(0,Number(correctChars)||0)/2);
+ const totalMistakes=Math.max(0,Math.floor(Number(mistakes)||0));
+ const deductedPoints=Math.min(grossPoints,totalMistakes);
+ return{
+  grossPoints,
+  mistakes:totalMistakes,
+  deductedPoints,
+  points:grossPoints-deductedPoints
+ };
 }
 function pointsForLevel(level){
  if(level<=1)return 0;
@@ -455,7 +464,7 @@ function submitTypingScoreToLeaderboard(wpm,accuracy,typedChars,correctChars,dur
   status.textContent='Leaderboard সংযোগ পাওয়া যায়নি';
   return;
  }
- const earned=calculateTypingPoints(correctChars);
+ const earned=calculateTypingScore(correctChars,totalErrorAttempts).points;
  const mistakes=totalErrorAttempts;
  const receiptId=`typing-test-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
  const currentMonth=getCurrentMonthKey();
@@ -591,12 +600,17 @@ function finishPractice(reason='Time Complete'){
  const elapsed=startAt?Math.min(limit,Math.max(1,(Date.now()-startAt)/1000)):1;
  const wpm=Math.round((correct/5)/(elapsed/60));
  const accuracy=totalKeyAttempts?Math.round(((totalKeyAttempts-totalErrorAttempts)/totalKeyAttempts)*100):100;
- const earned=calculateTypingPoints(correct);
+ const score=calculateTypingScore(correct,totalErrorAttempts);
+ const earned=score.points;
  $('resultWpm').textContent=wpm+' WPM';
  $('resultPeakWpm').textContent='Peak '+peakLiveWpm+' WPM';
  $('resultAccuracy').textContent=accuracy+'%';
  $('resultErrors').textContent=totalErrorAttempts;
  $('resultPoints').textContent=earned;
+ const deductionNote=score.mistakes
+  ?`আপনার ${score.mistakes}টি ভুলের কারণে ${score.deductedPoints} পয়েন্ট মাইনাস হয়েছে${score.deductedPoints<score.mistakes?' (সর্বোচ্চ অর্জিত পয়েন্ট পর্যন্ত)':''}। `
+  :'কোনো ভুল হয়নি। ';
+ $('resultScoreBreakdown').textContent=`${deductionNote}সঠিক অক্ষর থেকে ${score.grossPoints} পয়েন্ট; শেষে ${score.points} পয়েন্ট জমা হবে।`;
  $('resultTitle').textContent=reason==='Lesson Complete'?'✓ Lesson Complete':`⏱️ ${reason}`;
  $('resultMessage').textContent=`Lesson ${lesson+1} • ${level} • English`;
  submitTypingScoreToLeaderboard(wpm,accuracy,typed.length,correct,elapsed);
