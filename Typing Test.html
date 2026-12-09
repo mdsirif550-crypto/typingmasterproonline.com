@@ -439,14 +439,24 @@ function fitPassageBox(){
  passage.style.maxHeight=`${maxHeight}px`;
  passage.style.overflowY=naturalHeight>maxHeight?'auto':'hidden';
 }
-function getCurrentMonthKey(){
- const now=new Date(Date.now()+typingServerTimeOffset);
+function getCurrentMonthKey(timestamp=Date.now()){
+ const now=new Date(timestamp+typingServerTimeOffset);
  const parts=new Intl.DateTimeFormat('en-US',{
   timeZone:'Asia/Dhaka',
   year:'numeric',
   month:'2-digit'
  }).formatToParts(now);
  return `${parts.find(part=>part.type==='year').value}-${parts.find(part=>part.type==='month').value}`;
+}
+function getCurrentDayKey(timestamp=Date.now()){
+ const parts=new Intl.DateTimeFormat('en-US',{
+  timeZone:'Asia/Dhaka',
+  year:'numeric',
+  month:'2-digit',
+  day:'2-digit'
+ }).formatToParts(new Date(timestamp+typingServerTimeOffset));
+ const getPart=type=>parts.find(part=>part.type===type).value;
+ return `${getPart('year')}-${getPart('month')}-${getPart('day')}`;
 }
 function submitTypingScoreToLeaderboard(wpm,accuracy,typedChars,correctChars,durationSeconds=0){
  const status=$('leaderboardSaveStatus');
@@ -466,8 +476,10 @@ function submitTypingScoreToLeaderboard(wpm,accuracy,typedChars,correctChars,dur
  }
  const earned=calculateTypingScore(correctChars,totalErrorAttempts).points;
  const mistakes=totalErrorAttempts;
- const receiptId=`typing-test-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
- const currentMonth=getCurrentMonthKey();
+ const scoreTimestamp=Date.now();
+ const receiptId=`typing-test-${scoreTimestamp}-${Math.random().toString(36).slice(2,8)}`;
+ const currentMonth=getCurrentMonthKey(scoreTimestamp);
+ const scoreDay=getCurrentDayKey(scoreTimestamp);
  const userRef=activityDatabase.ref(`users/${userId}`);
  userRef.transaction(base=>{
   if(isGuest&&base&&base.isGuestTypingAccount!==true)return;
@@ -488,6 +500,15 @@ function submitTypingScoreToLeaderboard(wpm,accuracy,typedChars,correctChars,dur
   const previousMonth=/^\d{4}-\d{2}$/.test(current.monthlyPointsMonth||'')&&current.monthlyPointsMonth<currentMonth;
   const oldCertificate=current.typingCertificate&&typeof current.typingCertificate==='object'
    ?current.typingCertificate:{};
+  const oldRewardProgress=current.loginRewardProgress&&typeof current.loginRewardProgress==='object'
+   ?current.loginRewardProgress:{};
+  const loginRewardProgress={
+   ...oldRewardProgress,
+   dailyTypingDate:scoreDay,
+   dailyTypingPoints:Math.max(0,
+    (oldRewardProgress.dailyTypingDate===scoreDay
+     ?Number(oldRewardProgress.dailyTypingPoints)||0:0)+earned)
+  };
   const duration=Math.max(0,Number(durationSeconds)||0);
   const newCertificate={
    ...oldCertificate,
@@ -512,9 +533,10 @@ function submitTypingScoreToLeaderboard(wpm,accuracy,typedChars,correctChars,dur
    points:Math.max(0,(Number(current.points)||0)+earned),
    monthlyPoints:Math.max(0,(previousMonth?0:Number(current.monthlyPoints)||0)+earned),
    monthlyPointsMonth:currentMonth,
+   loginRewardProgress,
    mistakes:(Number(current.mistakes)||0)+mistakes,
    bestWpm:Math.max(Number(current.bestWpm)||0,wpm),
-   typingScoreReceipts:{...receipts,[receiptId]:Date.now()},
+   typingScoreReceipts:{...receipts,[receiptId]:scoreTimestamp},
    typingCertificate:newCertificate,
    ...(isGuest?{isGuestTypingAccount:true}:{}),
    pic:current.pic||(user&&user.pic)||'',
