@@ -2525,7 +2525,7 @@
                 : (totalChars > 0
                     ? Math.max(0, Math.min(100, Math.round((correctChars / totalChars) * 100)))
                     : 0);
-            const totalTypingDurationSeconds = Math.max(0, Number(certificate.totalTypingDurationSeconds) || 0);
+            const totalTypingDurationSeconds = Math.round(Math.max(0, Number(certificate.totalTypingDurationSeconds) || 0));
             const totalTypingMinutes = Math.floor(totalTypingDurationSeconds / 60);
             const totalTypingRemainSeconds = totalTypingDurationSeconds % 60;
             const totalTypingTime = totalTypingMinutes > 0
@@ -2569,7 +2569,7 @@
             document.getElementById('preview-certificate-accuracy').textContent = `${accuracy}%`;
             const bestAccuracy = Math.max(0, Math.min(100,
                 Number(certificate.bestAccuracy) || accuracy));
-            const bestDurationSeconds = Math.max(0, Number(certificate.bestAccuracyDurationSeconds) || 0);
+            const bestDurationSeconds = Math.round(Math.max(0, Number(certificate.bestAccuracyDurationSeconds) || 0));
             const bestDurationMinutes = Math.floor(bestDurationSeconds / 60);
             const bestDurationRemainSeconds = bestDurationSeconds % 60;
             const durationText = bestDurationSeconds > 0
@@ -3752,6 +3752,27 @@
                         if (claims[guestId]) return;
 
                         const currentMonth = getCurrentMonthKey();
+                        const currentDay = getLoginRewardDateKeys().day;
+                        const currentRewardProgress = current.loginRewardProgress &&
+                            typeof current.loginRewardProgress === 'object'
+                            ? current.loginRewardProgress
+                            : {};
+                        const guestRewardProgress = guest.loginRewardProgress &&
+                            typeof guest.loginRewardProgress === 'object'
+                            ? guest.loginRewardProgress
+                            : {};
+                        let loginRewardProgress = currentRewardProgress;
+                        if (guestRewardProgress.dailyTypingDate === currentDay) {
+                            const memberDailyPoints = currentRewardProgress.dailyTypingDate === currentDay
+                                ? Math.max(0, Number(currentRewardProgress.dailyTypingPoints) || 0)
+                                : 0;
+                            const guestDailyPoints = Math.max(0, Number(guestRewardProgress.dailyTypingPoints) || 0);
+                            loginRewardProgress = {
+                                ...currentRewardProgress,
+                                dailyTypingDate: currentDay,
+                                dailyTypingPoints: memberDailyPoints + guestDailyPoints
+                            };
+                        }
                         const currentCertificate = current.typingCertificate &&
                             typeof current.typingCertificate === 'object'
                             ? current.typingCertificate
@@ -3802,6 +3823,7 @@
                             points: (Number(current.points) || 0) + Math.max(0, Number(guest.points) || 0),
                             monthlyPoints: memberMonthPoints + Math.max(0, guestMonthPoints),
                             monthlyPointsMonth: currentMonth,
+                            loginRewardProgress,
                             mistakes: (Number(current.mistakes) || 0) + Math.max(0, Number(guest.mistakes) || 0),
                             bestWpm: Math.max(Number(current.bestWpm) || 0, Number(guest.bestWpm) || 0),
                             typingCertificate,
