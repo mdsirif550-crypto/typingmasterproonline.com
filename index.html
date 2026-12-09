@@ -375,6 +375,14 @@
     .btn-reset:hover { background-color: var(--primary-hover); }
     .status-feedback { background-color: rgba(30, 41, 59, 0.5); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 10px; text-align: center; font-size: 14px; font-weight: bold; margin-bottom: 15px; min-height: 44px; display: flex; align-items: center; justify-content: center; transition: background-color 0.2s; }
     .typing-panel { background-color: var(--panel-bg); border-radius: 16px; padding: 12px 30px 30px; margin: 0 auto 25px; width: min(100%, 900px); min-height: 430px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); position: relative; border: 2px solid transparent; transition: border-color 0.2s; }
+    .typing-test-inline { width: min(100%, 900px); height: 1050px; margin: 0 auto 25px; overflow: hidden; border: 2px solid rgba(125,211,252,.22); border-radius: 16px; background: #f4f7fc; box-shadow: 0 4px 20px rgba(0,0,0,.25); }
+    .typing-test-inline iframe { display: block; width: 100%; height: 100%; border: 0; background: #f4f7fc; overscroll-behavior: contain; }
+    .typing-test-inline.typing-test-fallback-fullscreen { position: fixed; inset: 0; z-index: 500000; width: 100vw; height: 100vh; height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+    body.typing-test-fullscreen-lock { overflow: hidden; }
+    .typing-panel[hidden], .keyboard-container[hidden], .typing-test-inline[hidden] { display: none !important; }
+    .typing-test-switch { display: flex; justify-content: center; margin: 0 0 10px; }
+    .typing-test-switch button { padding: 8px 16px; border: 1px solid rgba(125,211,252,.45); border-radius: 999px; background: linear-gradient(135deg,#2563eb,#0891b2); color:#fff; font:800 12px 'Noto Sans Bengali','Hind Siliguri','Segoe UI',sans-serif; cursor:pointer; box-shadow:0 4px 12px rgba(37,99,235,.28); }
+    @media (max-width: 700px) { .typing-test-inline { height: 1250px; border-radius: 12px; } }
     .typing-panel .dashboard { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: center; justify-content: initial; gap: 6px; margin: 0 0 20px; padding: 8px; background: rgba(4, 30, 18, 0.48); box-shadow: none; }
     .typing-panel .stat-box { min-width: 0; }
     .typing-panel .dashboard > .stat-box:nth-child(1) { grid-column: span 2; }
@@ -889,7 +897,13 @@
       </div>
     </header>
     <div aria-hidden="true" style="display:none;"></div>
-    <div id="typingPanel" class="typing-panel" tabindex="0">
+    <section id="typingTestReplacement" class="typing-test-inline" aria-label="Typing Test">
+      <iframe id="typingTestFrame" src="Typing Test.html" title="Typing Test - Online English typing test" loading="eager" allow="fullscreen" allowfullscreen></iframe>
+    </section>
+    <div id="typingPanel" class="typing-panel" tabindex="0" hidden>
+      <div class="typing-test-switch">
+        <button type="button" onclick="showTypingTestPage()">⌨️ Typing Test</button>
+      </div>
       <div class="dashboard">
         <div class="stat-box"><div class="stat-label">Level Select</div><div class="controls"><select id="levelSelect" onchange="populateLessonsDropdown(); loadLesson()"><option value="basic">Basic Level</option><option value="level1">Level 1</option><option value="level2">Level 2</option><option value="level3">Level 3</option><option value="advanced">Advanced Level</option></select></div></div>
         <div class="stat-box"><div class="stat-label">Lesson Select</div><div class="controls"><select id="lessonSelect" onchange="loadLesson()"></select><button id="customLessonButton" class="btn-reset" onclick="openCustomModal()" style="background-color: #3b82f6; margin-right: 5px;">Custom</button><button type="button" class="bijoy-notice-button" onclick="openBijoyNotice()" aria-haspopup="dialog">Bijoy Conjunct Rules</button><button class="btn-reset" onclick="resetExercise()">Reset</button></div></div>
@@ -967,7 +981,7 @@
         <button type="button" class="modal-btn" style="margin-top: 16px;" onclick="closeBijoyNotice()">Got it</button>
       </div>
     </div>
-    <div id="keyboardContainer" class="keyboard-container">
+    <div id="keyboardContainer" class="keyboard-container" hidden>
       <div class="keyboard-row"><div class="key" id="key-`" data-key="`">`</div><div class="key" id="key-1" data-key="1">1</div><div class="key" id="key-2" data-key="2">2</div><div class="key" id="key-3" data-key="3">3</div><div class="key" id="key-4" data-key="4">4</div><div class="key" id="key-5" data-key="5">5</div><div class="key" id="key-6" data-key="6">6</div><div class="key" id="key-7" data-key="7">7</div><div class="key" id="key-8" data-key="8">8</div><div class="key" id="key-9" data-key="9">9</div><div class="key" id="key-0" data-key="10">10</div><div class="key" id="key--" data-key="11">11</div><div class="key" id="key-=" data-key="12">12</div><div class="key backspace" id="key-backspace" data-key="Backspace">Backspace</div></div>
       <div class="keyboard-row"><div class="key tab" id="key-tab" data-key="Tab">Tab</div><div class="key" id="key-q" data-key="q">Q</div><div class="key" id="key-w" data-key="w">W</div><div class="key" id="key-e" data-key="e">E</div><div class="key" id="key-r" data-key="r">R</div><div class="key" id="key-t" data-key="t">T</div><div class="key" id="key-y" data-key="y">Y</div><div class="key" id="key-u" data-key="u">U</div><div class="key" id="key-i" data-key="i">I</div><div class="key" id="key-o" data-key="o">O</div><div class="key" id="key-p" data-key="p">P</div><div class="key" id="key-[" data-key="[">[</div><div class="key" id="key-]" data-key="]">]</div><div class="key" id="key-backslash" data-key="&#92;">&#92;</div></div>
       <div class="keyboard-row"><div class="key caps" id="key-capslock" data-key="CapsLock">Caps Lock</div><div class="key" id="key-a" data-key="a">A</div><div class="key" id="key-s" data-key="s">S</div><div class="key" id="key-d" data-key="d">D</div><div class="key" id="key-f" data-key="f">F</div><div class="key" id="key-g" data-key="g">G</div><div class="key" id="key-h" data-key="h">H</div><div class="key" id="key-j" data-key="j">J</div><div class="key" id="key-k" data-key="k">K</div><div class="key" id="key-l" data-key="l">L</div><div class="key" id="key-;" data-key=";">;</div><div class="key" id="key-'" data-key="'">'</div><div class="key enter" id="key-enter" data-key="Enter">Enter</div></div>
@@ -1375,14 +1389,19 @@
       }
       panel.focus();
     });
-    // Show the mobile keyboard guidance only after the visitor taps the first-page typing practice card.
+    // Open the Typing Test in the main practice area.
     document.querySelector('.welcome-image-actions a[href="#typingPanel"]').addEventListener("click", event => {
-      const isMobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 768;
-      if (!isMobile) return;
       event.preventDefault();
-      const notice = document.getElementById("mobile-notice-banner");
-      notice.style.display = "block";
-      notice.scrollIntoView({ behavior: "smooth", block: "center" });
+      const typingTest = document.getElementById("typingTestReplacement");
+      if (typingTest) typingTest.hidden = true;
+      const panel = document.getElementById("typingPanel");
+      const keyboard = document.getElementById("keyboardContainer");
+      if (panel) panel.hidden = false;
+      if (keyboard) keyboard.hidden = false;
+      if (panel) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.setTimeout(() => panel.focus({ preventScroll: true }), 350);
+      }
     });
     document.getElementById("typingPanel").addEventListener("pointerdown", event => {
       if (event.pointerType !== "touch") return;
@@ -1639,9 +1658,54 @@
     function startTrainerSession() {
       rememberTrainerSession();
       document.getElementById("trainerWelcomeScreen").style.display = "none";
+      const typingTest = document.getElementById("typingTestReplacement");
       const panel = document.getElementById("typingPanel");
-      if (panel) panel.focus();
+      const keyboard = document.getElementById("keyboardContainer");
+      if (panel) panel.hidden = true;
+      if (keyboard) keyboard.hidden = true;
+      if (typingTest) {
+        typingTest.hidden = false;
+        typingTest.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
+    function showTypingTestPage() {
+      const typingTest = document.getElementById("typingTestReplacement");
+      const panel = document.getElementById("typingPanel");
+      const keyboard = document.getElementById("keyboardContainer");
+      if (panel) panel.hidden = true;
+      if (keyboard) keyboard.hidden = true;
+      if (typingTest) {
+        typingTest.hidden = false;
+        typingTest.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+    window.addEventListener("message", event => {
+      if (event.source !== document.getElementById("typingTestFrame")?.contentWindow) return;
+      if (event.data?.type === "typing-test-open-standalone") {
+        window.location.assign(new URL("Typing Test.html?start=1", window.location.href).href);
+        return;
+      }
+      if (event.data?.type === "typing-test-parent-wheel") {
+        window.scrollBy({ top: Number(event.data.deltaY) || 0, behavior: "auto" });
+      }
+      if (event.data?.type === "typing-test-enter-fullscreen") {
+        const trainer = document.getElementById("trainerWelcomeScreen");
+        if (trainer) trainer.style.display = "none";
+        const startTypingCards = document.querySelectorAll(".trainer-intro-overlay");
+        startTypingCards.forEach(card => { card.style.display = "none"; });
+        const typingTest = document.getElementById("typingTestReplacement");
+        if (!typingTest) return;
+        if (typingTest.requestFullscreen) {
+          typingTest.requestFullscreen().catch(() => {
+            typingTest.classList.add("typing-test-fallback-fullscreen");
+            document.body.classList.add("typing-test-fullscreen-lock");
+          });
+        } else {
+          typingTest.classList.add("typing-test-fallback-fullscreen");
+          document.body.classList.add("typing-test-fullscreen-lock");
+        }
+      }
+    });
     function setLanguage(lang, options = {}) {
       currentLanguage = lang;
       const isBengali = lang === "bn";
