@@ -157,11 +157,45 @@ const activityFirebaseConfig={
 };
 let activityDatabase=null;
 let typingServerTimeOffset=0;
+let typingPresenceSessionId='';
+let typingPresenceRef=null;
+let typingPresenceHeartbeat=null;
+let typingPresenceActive=false;
 try{
  const app=firebase.apps.length?firebase.app():firebase.initializeApp(activityFirebaseConfig);
  activityDatabase=app.database();
 }catch(error){
  console.error("Could not initialize the leaderboard database:",error);
+}
+function updateTypingPresence(active=false,wpm=0){
+ if(!activityDatabase||!typingPresenceRef)return;
+ const user=getStoredLeaderboardUser();
+ const guestId=getTypingGuestId();
+ const identity=(user&&(user.id||user.uid||user.userId))
+  ?{displayName:String(user.name||user.id||user.uid||user.userId),userId:String(user.id||user.uid||user.userId),isRegistered:true}
+  :{displayName:guestId?`Guest ${guestId.slice(-6)}`:'Guest',userId:'',isRegistered:false};
+ typingPresenceRef.update({
+  ...identity,
+  typing:active===true,
+  wpm:active?Math.max(0,Math.round(Number(wpm)||0)):0,
+  lastSeen:firebase.database.ServerValue.TIMESTAMP
+ }).catch(error=>console.error('Could not update typing presence:',error));
+}
+function trackTypingPresence(){
+ if(!activityDatabase)return;
+ typingPresenceSessionId=`typing-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
+ typingPresenceRef=activityDatabase.ref(`online_viewers/${typingPresenceSessionId}`);
+ activityDatabase.ref('.info/connected').on('value',snapshot=>{
+  if(snapshot.val()!==true)return;
+  typingPresenceRef.onDisconnect().remove().catch(error=>console.error('Could not set typing presence disconnect:',error));
+  updateTypingPresence(false,0);
+ });
+ if(!typingPresenceHeartbeat){
+  typingPresenceHeartbeat=setInterval(()=>updateTypingPresence(
+   typingPresenceActive,
+   typingPresenceActive?peakLiveWpm:0
+  ),15000);
+ }
 }
 function getStoredLeaderboardUser(){
  let user=null;
@@ -509,7 +543,7 @@ function submitTypingScoreToLeaderboard(wpm,accuracy,typedChars,correctChars,dur
     (oldRewardProgress.dailyTypingDate===scoreDay
      ?Number(oldRewardProgress.dailyTypingPoints)||0:0)+earned)
   };
-  const duration=Math.max(0,Number(durationSeconds)||0);
+  const duration=Math.max(0,Math.round(Number(durationSeconds)||0));
   const newCertificate={
    ...oldCertificate,
    totalChars:(Number(oldCertificate.totalChars)||0)+typedChars,
@@ -588,6 +622,10 @@ function updateStats(){
  peakLiveWpm=Math.max(peakLiveWpm,liveWpm);
  $('wpm').textContent=liveWpm;
  $('wpmHint').textContent=`Live WPM • Peak ${peakLiveWpm} WPM`;
+ if(practiceStarted&&typed.length){
+  typingPresenceActive=true;
+  updateTypingPresence(true,liveWpm);
+ }
  $('accuracy').textContent=(totalKeyAttempts?Math.round(((totalKeyAttempts-totalErrorAttempts)/totalKeyAttempts)*100):100)+'%';
  $('errors').textContent=totalErrorAttempts;
  $('time').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
@@ -615,6 +653,8 @@ function rebuildLessonSelect(){
 function finishPractice(reason='Time Complete'){
  if(resultShown)return;
  resultShown=true;
+ typingPresenceActive=false;
+ updateTypingPresence(false,0);
  clearInterval(tick);tick=null;$('typingInput').disabled=true;
  const typed=$('typingInput').value,text=passageText();let correct=0;
  [...typed].forEach((c,i)=>{if(i<text.length&&c===text[i])correct++});
@@ -640,6 +680,8 @@ function finishPractice(reason='Time Complete'){
 }
 function resetPractice(){
  clearInterval(tick);tick=null;startAt=null;resultShown=false;
+ typingPresenceActive=false;
+ updateTypingPresence(false,0);
  totalErrorAttempts=0;totalKeyAttempts=0;
  typingSpeedSamples=[];peakLiveWpm=0;
  if($('leaderboardSaveStatus'))$('leaderboardSaveStatus').textContent='';
@@ -758,7 +800,15 @@ $('typingInput').addEventListener('beforeinput',event=>{
   else typingSpeedSamples.push(Date.now());
  });
 });
-$('typingInput').addEventListener('input',()=>{if(!practiceStarted){$('typingInput').value='';return;}if($('typingInput').value.length)startTimer();updateStats()});
+$('typingInput').addEventListener('input',()=>{
+ if(!practiceStarted){$('typingInput').value='';return;}
+ if($('typingInput').value.length){
+  startTimer();
+  typingPresenceActive=true;
+  updateTypingPresence(true,peakLiveWpm);
+ }
+ updateStats();
+});
 $('lessonSelect').addEventListener('change',e=>{lesson=Number(e.target.value);resetPractice()});
 $('timeSelect').addEventListener('change',()=>{lesson=0;rebuildLessonSelect();resetPractice()});
 document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',()=>{level=b.dataset.level;document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('active',x===b));lesson=0;rebuildLessonSelect();resetPractice()}));
@@ -788,6 +838,7 @@ $('startTypingButton').addEventListener('click',()=>{
  else startTypingPractice();
 });
 listenMyLeaderboardProfile();
+trackTypingPresence();
 openTypingSetup();
 if(new URLSearchParams(window.location.search).get('start')==='1')openTimeSetup(false);
 </script>
