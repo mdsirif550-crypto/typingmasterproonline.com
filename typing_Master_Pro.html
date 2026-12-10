@@ -1496,7 +1496,7 @@
                         <button type="button" onclick="openImageViewer(document.getElementById('preview-avatar').src, document.getElementById('preview-name').textContent)" class="profile-compact-button rounded-lg border border-white/40 bg-white/15 font-bold text-white hover:bg-white/25">View full photo</button>
                     </div>
                 </div>
-                <div class="profile-stats grid grid-cols-2 sm:grid-cols-4 text-slate-900">
+                <div class="profile-stats grid grid-cols-2 sm:grid-cols-5 text-slate-900">
                     <div class="profile-stat bg-white text-center">
                         <p id="preview-points" class="profile-stat-value font-black">0</p>
                         <p class="profile-stat-label uppercase tracking-[0.2em] text-slate-500">Points</p>
@@ -1512,6 +1512,10 @@
                     <div class="profile-stat bg-white text-center">
                         <p id="preview-level" class="profile-stat-value font-black">1</p>
                         <p class="profile-stat-label uppercase tracking-[0.2em] text-slate-500">Level</p>
+                    </div>
+                    <div class="profile-stat bg-white text-center">
+                        <p id="preview-views" class="profile-stat-value font-black text-blue-600">0</p>
+                        <p class="profile-stat-label uppercase tracking-[0.2em] text-slate-500">Views</p>
                     </div>
                 </div>
                 <div id="preview-typing-certificate" class="typing-certificate-map" aria-label="Typing certificate statistics">
@@ -4376,10 +4380,29 @@
             return `<svg class="verified-profile-tick" viewBox="0 0 100 100" role="img" aria-label="Admin verified" title="Admin verified">${icons[type]}</svg>`;
         }
 
+        function recordProfileView(userId) {
+            if (!db || !userId) return;
+            const ref = db.ref(`users/${userId}/profileViews`);
+            ref.transaction(current => Math.max(0, Number(current) || 0) + 1)
+                .then(result => {
+                    if (!result.committed) return;
+                    const views = Math.max(0, Number(result.snapshot.val()) || 0);
+                    document.getElementById('preview-views').textContent = views.toLocaleString();
+                    const userIndex = allUsers.findIndex(user => String(user.id) === String(userId));
+                    if (userIndex >= 0) {
+                        allUsers[userIndex] = { ...allUsers[userIndex], profileViews: views };
+                    }
+                })
+                .catch(error => console.error('Could not record profile view:', error));
+        }
+
         function viewProfile(userId) {
             const user = allUsers.find(u => u.id === userId);
             if (!user) return;
             currentProfileUserId = user.id;
+            document.getElementById('preview-views').textContent =
+                Math.max(0, Number(user.profileViews) || 0).toLocaleString();
+            recordProfileView(user.id);
             const points = user.points || 0;
             const level = calcLevel(points);
             const progress = calcLevelProgress(points);
